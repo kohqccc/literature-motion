@@ -117,3 +117,20 @@ output{font-size:12px}.actions{gap:14px}.transport{padding:13px}.tabs{gap:19px}#
 
 @media(min-width:761px){#studio{scroll-margin-top:-2vw}.view{min-height:510px}}
 @media(max-width:760px){.player{scroll-margin-top:12px}}
+
+/* 动效目录 */
+#collection:hover{text-decoration:underline;text-underline-offset:5px}
+#addEffect i{background:#fa6b21}
+.library-row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding:14px 0}
+.library-row .item{display:block;flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;font-weight:600}
+.library-row small{display:block;font-size:12px;color:#b8b6b3;font-weight:400;margin-top:3px}
+.library-row button:not(.item){font-size:13px;color:#c6c5c4}
+.library-row button:hover,.library-row a:hover{color:var(--hot)}
+#entryForm label{margin:14px 0}
+#entryForm input[type=url]{border:1px solid #464646;border-radius:10px;padding:10px 12px;width:100%;background:#282828;margin-top:7px}
+#entryActions{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+#entryActions button:last-child,.library-add{padding:10px 20px;border-radius:30px;background:var(--hot);color:#180b03;font-weight:600}
+.library-add{width:100%;margin-top:12px}
+@media(max-width:760px){.actions{flex-wrap:wrap;row-gap:14px}.actions button{white-space:nowrap}}
+@media(max-width:560px){#help{display:none}#collection{font-size:13px}nav{gap:10px}.actions{gap:12px;font-size:13px}.actions .pill{padding-left:12px;gap:6px}.brand{font-size:16px}}
+@media(max-width:380px){.brand{font-size:14px}nav{gap:6px}nav .pill{font-size:12px;gap:6px}}
