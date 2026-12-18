@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a0e0b">
+<title>Literature Motion · 文献高亮动效</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/mp4-muxer.js"></script>
+<script defer src="motion.js"></script>
+<script defer src="editor.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+<symbol id="arr" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></symbol>
+<symbol id="loop" viewBox="0 0 24 24"><path d="m15 3 4 4-4 4M19 7H7a5 5 0 0 0-5 5m7 9-4-4 4-4m-4 4h12a5 5 0 0 0 5-5"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+<symbol id="return" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs></svg>
+<main>
+<div class="cover">
+<header>
+<nav><a class="brand" href="#top">MOTION TYPE</a><a class="link" href="#studio">编辑器</a><button class="link" id="help">使用说明</button><a class="link" href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">GitHub <svg class="up"><use href="#arr"/></svg></a>
+<a class="pill" href="#studio">开始制作 <i><svg><use href="#arr"/></svg></i></a></nav>
+<div class="intro">
+<div class="headline"><p>文献高亮动效</p><h1>Literature<br>Motion</h1></div>
+<div class="side"><h2>让重点，一行行浮现。</h2><p>贴入原文，标出关键句。<br>镜头跟随文字，自动推近、换行。</p>
+<button id="demo"><i><svg><use href="#play"/></svg></i>播放示例</button></div>
+</div>
+<div id="chapters" aria-label="跳转到动效节点"></div>
+</header>
+<div class="themes"><h3>配色预设<small>Color presets</small></h3><div id="schemes"></div></div>
+</div>
+<section id="studio">
+<div class="heading"><div><div class="eyebrow">Motion Studio</div><h2>文献编辑器</h2></div>
+<div class="actions"><button id="load">导入方案</button><button id="save">保存方案</button><button class="pill orange" id="export">导出动效<i><svg><use href="#arr"/></svg></i></button></div></div>
+<div class="work">
+<div class="player" id="player">
+<div class="view"><canvas id="screen" width="1080" height="1920" aria-label="文献动效预览"></canvas>
+<span class="spec">9:16　 /　30 FPS</span><button id="full" title="全屏预览" aria-label="全屏预览"><svg><use href="#expand"/></svg></button></div>
+<div class="transport">
+<div class="timeRow"><button id="run" title="播放或暂停（空格）" aria-label="播放"><svg><use href="#play"/></svg></button><output id="time"></output>
+<select id="rate" aria-label="预览速度"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+<button id="repeat" aria-label="循环播放" aria-pressed="true" title="循环播放"><svg><use href="#loop"/></svg></button>
+<button id="restart" title="从头播放" aria-label="从头播放"><svg><use href="#return"/></svg></button></div>
+<div class="timeline"><input type="range" id="seek" min="0" max="212" step="1" aria-label="时间轴"><div id="ticks"></div></div>
+<div id="stages"></div></div></div>
+<div class="inspector">
+<div class="tabs"><button aria-pressed="true">文案</button><button aria-pressed="false">样式</button><button aria-pressed="false">节奏</button><button id="reset" title="恢复初始示例"><svg><use href="#return"/></svg>重置</button></div>
+<div class="pane">
+<label>文献标题<input type="text" data-k="title" maxlength="46"></label>
+<label>上文<textarea data-k="before" rows="3" maxlength="1200"></textarea></label>
+<label>引文前缀<span>可留空</span><input type="text" data-k="prefix" maxlength="12"></label>
+<div class="pair"><label><b>01</b> 第一处高亮<input type="text" data-k="first" maxlength="45"></label><label><b>02</b> 换行高亮<input type="text" data-k="second" maxlength="45"></label></div>
+<label>下文<textarea data-k="after" rows="3" maxlength="1200"></textarea></label>
+<label>口播字幕<span>每行一句，留空隐藏</span><textarea data-k="captions" rows="3" maxlength="360"></textarea></label>
+</div>
+<div class="pane" hidden>
+<div class="settings" id="colors"></div><div class="settings" id="type"></div>
+<label>正文字体<select data-k="font"><option value="sans">现代黑体</option><option value="serif">经典宋体</option></select></label>
+<label class="check"><input type="checkbox" data-k="guideSafe">重点和字幕适配通发安全区</label>
+<label class="check"><input type="checkbox" data-k="guide">预览 9:16 通发安全区<span>不导出</span></label>
+</div>
+<div class="pane" hidden>
+<div class="settings" id="timings"></div><p class="note">各段时长会保存在方案里。预览区的倍速只影响回放，不改变导出时长。</p>
+</div>
+<div class="status"><span id="note" aria-live="polite"></span><span id="frames"></span></div>
+</div>
+</div>
+</section>
+<footer><strong>MOTION TYPE</strong><span>本地处理，文案留在当前浏览器</span><a href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">源代码 <svg class="up"><use href="#arr"/></svg></a></footer>
+</main>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<dialog id="box"><button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button><div id="modal"></div></dialog>
+<div id="toast" role="status"></div>
+</body></html>
