@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1a0e0b">
+<meta name="theme-color" content="#101111">
 <title>动效库 · Motion Library</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=1219">
+<link rel="stylesheet" href="style.css?v=grid1">
 <script defer src="vendor/mp4-muxer.js"></script>
 <script defer src="motion.js"></script>
-<script defer src="editor.js"></script>
-<script defer src="library.js?v=1219"></script>
+<script defer src="editor.js?v=grid1"></script>
+<script defer src="studio/catalog.js"></script>
+<script defer src="studio/tracks.js"></script>
+<script defer src="studio/draw.js?v=2"></script>
+<script defer src="studio/media.js"></script>
+<script defer src="library.js?v=grid1"></script>
+<script defer src="gallery.js"></script>
 </head>
-<body>
+<body id="top">
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="arr" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" fill="currentColor"/></symbol>
@@ -23,22 +28,24 @@
 <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 </defs></svg>
 <main>
-<div class="cover">
-<header>
-<nav><a class="brand" href="#top">MOTION TYPE</a><a class="newStudio" href="./studio/index.html#10">拆活工作台 ↗</a><button id="collection">全部动效</button><button class="link" id="help">使用说明</button><a class="link" href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">GitHub <svg class="up"><use href="#arr"/></svg></a>
-<button class="pill" id="addEffect">添加动效<i><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></i></button></nav>
-<div class="intro">
-<div class="headline"><p>动效库</p><h1>Motion<br>Library</h1></div>
-<div class="side"><h2>文献高亮</h2><p>贴入原文，标出关键句。<br>镜头跟随文字，自动推近、换行。</p>
-<button id="demo"><i><svg><use href="#play"/></svg></i>播放示例</button></div>
+<nav id="sitebar" aria-label="动效库导航">
+<a class="brand" href="#top" aria-label="返回动效库"><svg viewBox="0 0 36 28" aria-hidden="true"><path fill="currentColor" stroke="none" d="M0 26 10 2h7L7 26zm11 0L21 2h7L18 26zm11 0L32 2h4L26 26z"/></svg>MOTION TYPE</a>
+<a id="lastEdit" hidden></a>
+<button id="collection">我的方案</button>
+<button class="pill" id="addEffect">添加动效<i><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></i></button>
+</nav>
+<div id="gallery">
+<div class="gridTitle"><h1>动效库 <small id="resultCount" role="status"></small></h1>
+<div class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" placeholder="搜名称、用途或 TSR 编号" aria-label="搜索动效" autocomplete="off"><kbd>/</kbd></div>
 </div>
-<div id="chapters" aria-label="跳转到动效节点"></div>
-</header>
-<div class="shelf">
-<div class="shelfTitle"><h2>拆活动效 <small>12 组</small></h2><a href="./studio/index.html#10">进入工作台 ↗</a><button id="moreLeft" aria-label="向前浏览">←</button><button id="moreRight" aria-label="向后浏览">→</button></div>
-<div id="newEffects"></div></div>
+<div class="browse"><div id="groups" role="group" aria-label="筛选动效"></div><span id="hint">悬停预览　点击编辑</span></div>
+<div id="newEffects"></div>
+<div id="noMatch" hidden><p></p><button>显示全部动效</button></div>
+</div>
+<div id="article" hidden>
+<div class="docBar"><a href="#top">← 动效库</a><button id="demo">从头播放</button><button id="help">使用说明</button></div>
+<div id="chapters" hidden></div>
 <div class="themes"><h3>配色预设<small>Color presets</small></h3><div id="schemes"></div></div>
-</div>
 <section id="studio">
 <div class="heading"><div><div class="eyebrow">Motion Studio</div><h2>文献编辑器</h2></div>
 <div class="actions"><button id="storeEffect">存入动效库</button><button id="load">导入方案</button><button id="save">保存方案</button><button class="pill orange" id="export">导出动效<i><svg><use href="#arr"/></svg></i></button></div></div>
@@ -76,6 +83,7 @@
 </div>
 </div>
 </section>
+</div>
 <footer><strong>MOTION TYPE</strong><span>本地处理，文案留在当前浏览器</span><a href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">源代码 <svg class="up"><use href="#arr"/></svg></a></footer>
 </main>
 <input type="file" id="file" accept=".json,application/json" hidden>

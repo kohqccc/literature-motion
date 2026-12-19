@@ -18,16 +18,6 @@ const publicEffects = [
 ];
 
 (() => {
-  const shelf=$('newEffects');
-  for(const entry of publicEffects.filter(item=>item.code)){
-    const tile=document.createElement('a'),img=document.createElement('img'),label=document.createElement('span');
-    tile.href=entry.url;
-    img.src='./studio/art/'+entry.code.slice(0,2)+'.jpg';
-    img.alt='';label.textContent='TSR '+entry.code;
-    tile.append(img,label,entry.name);shelf.append(tile);
-  }
-  $('moreLeft').onclick=() => shelf.scrollBy({left:-shelf.clientWidth*.86,behavior:'smooth'});
-  $('moreRight').onclick=() => shelf.scrollBy({left:shelf.clientWidth*.86,behavior:'smooth'});
   const storeKey='motion-library-entries-v1';
   function webAddress(value, published=false) {
     const url=published?new URL(value,document.baseURI):new URL(value);
@@ -60,11 +50,11 @@ const publicEffects = [
       sync();rebuild(true);
     }
     $('box').close();
-    $('studio').scrollIntoView();
+    if(location.hash!=='#studio')location.hash='studio';else window.scrollTo({top:0,behavior:'instant'});
   }
   function openLibrary(){
     entries=read();
-    modal('全部动效','<div id="catalog"></div><p>个人添加的内容仅保存在当前浏览器。</p>');
+    modal('我的方案','<p>点名称继续编辑。草稿和收藏保存在当前浏览器。</p><div id="catalog"></div>');
     function row(entry,index){
       const published=index===undefined;
       const line=document.createElement('div');
@@ -73,8 +63,10 @@ const publicEffects = [
       if(entry.url){
         const url=webAddress(entry.url,published);
         item=document.createElement('a');
-        item.href=url.href;item.target='_blank';item.rel='noopener noreferrer';
-        description=entry.code?'TSR '+entry.code+' · 打开工作台 ↗':(published?'公开动效':'个人链接')+' · '+(url.host||'本地网页')+' ↗';
+        item.href=url.href;
+        if(!entry.code){item.target='_blank';item.rel='noopener noreferrer'}
+        else item.onclick=()=> $('box').close();
+        description=entry.code?'TSR '+entry.code+' · '+(entry.draft?'自动保存的草稿':'打开工作台'):(published?'公开动效':'个人链接')+' · '+(url.host||'本地网页')+' ↗';
       }else{
         item=button('',()=>loadTemplate(entry.settings));
         description=entry.editor?'内置编辑器 · 继续编辑':'个人模板 · 载入编辑器';
@@ -91,17 +83,28 @@ const publicEffects = [
       }
       $('catalog').append(line);
     }
-    for(const entry of publicEffects)row(entry);
+    const drafts=[];
+    for(const entry of publicEffects){
+      if(!entry.code){if(entry.url)row(entry);continue}
+      try{
+        const saved=JSON.parse(localStorage.getItem('motion-draft-v1-'+entry.code.slice(0,2)));
+        if(saved)drafts.push({...entry,draft:true,name:String(saved.title||entry.name),at:saved.at});
+      }catch{}
+    }
+    try{if(localStorage.getItem(docKey))row({name:state.title||'文献高亮',editor:true})}catch{}
+    drafts.sort((a,b)=>b.at-a.at).forEach(entry=>row(entry));
     entries.forEach(row);
+    if(!$('catalog').childElementCount)$('catalog').textContent='还没有保存的方案。打开任意动效修改内容后，草稿会自动保留。';
+    $('modal').append(button('回动效库',()=>{ $('box').close();location.hash='top' },'library-add'));
     $('modal').append(button('＋ 添加动效',choose,'library-add'));
   }
   function edit(entry,index){
     const isLink='url' in entry;
     const isNew=index===undefined;
-    const heading=isNew?(isLink?'添加网页动效':'保存当前模板'):'编辑动效';
+    const heading=isNew?(isLink?'添加网页动效':'保存文献方案'):'编辑动效';
     modal(heading,'<form id="entryForm"><label>动效名称<input required maxlength="50" type="text" name="label" placeholder="给动效起个名字" autofocus></label>'+
       (isLink?'<label>网页地址<input type="url" name="link" required maxlength="2048" placeholder="https://…"></label>':'')+
-      '<p>仅保存在此浏览器，可在「全部动效」中找到。</p><div id="entryError" role="alert" class="warn"></div><div id="entryActions"><button type="button" id="back">返回</button><button type="submit">保存</button></div></form>');
+      '<p>仅保存在此浏览器，可在「我的方案」中找到。</p><div id="entryError" role="alert" class="warn"></div><div id="entryActions"><button type="button" id="back">返回</button><button type="submit">保存</button></div></form>');
     const form=$('entryForm');
     form.elements.label.value=entry.name;
     if(isLink)form.elements.link.value=entry.url;
@@ -124,7 +127,7 @@ const publicEffects = [
   function saveCurrent(){entries=read();edit({name:state.title.trim()||'文献高亮',settings:{...state}})}
   function choose(){
     entries=read();
-    modal('添加动效','<button class="choice" id="addURL">添加网页动效<small>输入名称和网址，收藏其他动效</small></button><button class="choice" id="snapshot">保存当前模板<small>保留此刻的文案、配色和节奏</small></button><p>个人收藏仅对当前浏览器可见。</p>');
+    modal('添加动效','<button class="choice" id="addURL">添加网页动效<small>输入名称和网址，收藏其他动效</small></button><button class="choice" id="snapshot">保存文献方案<small>保存文献高亮的文案、配色和节奏</small></button><p>个人收藏仅对当前浏览器可见。</p>');
     $('addURL').onclick=()=>edit({name:'',url:''});
     $('snapshot').onclick=saveCurrent;
   }

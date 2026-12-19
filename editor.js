@@ -23,7 +23,7 @@ const ranges={
  enter:['01　文献入场',8,75,'f'],zoomTime:['02　镜头推近',8,75,'f'],sweep:['03　逐字高亮',20,270,'f'],hold:['04　换行停留',15,180,'f']
 };
 const stages=['文献入场','镜头推近','逐字高亮','换行追踪'];
-const key='literature-motion-v1';
+const docKey='literature-motion-v1';
 function validate(raw) {
   if(!raw || typeof raw.title!=='string'||typeof raw.first!=='string'||typeof raw.second!=='string')throw Error('请选择本编辑器保存的 JSON 方案');
   const s={...initial};
@@ -81,7 +81,7 @@ function mount(){
   schemes.forEach(([name,paper,ink,accent,band,focus],i)=>{
     const btn=document.createElement('button');
     btn.innerHTML='<span class="swatch">'+[paper,accent,band].map(col=>'<em style="background:'+col+'"></em>').join('')+'</span>'+name;
-    btn.onclick=()=>{Object.assign(state,palette(i));sync();rebuild(true);showPreview();play(anim.beats[2]+Math.round(state.sweep*.55))};
+    btn.onclick=()=>{Object.assign(state,palette(i));sync();rebuild(true);if(!reduced)play(anim.beats[2]+Math.round(state.sweep*.55))};
     $('schemes').append(btn);
   });
   colorNames.forEach((k,i)=>{
@@ -129,12 +129,12 @@ function rebuild(save=false){
   all('#schemes button').forEach((b,i)=>b.setAttribute('aria-pressed',colorNames.every(k=>state[k]===palette(i)[k])));
   all('#stages button').forEach((b,i)=>b.title='跳转至 '+clock(anim.beats[i])+' s');
   draw(frame);
-  if(save)try{localStorage.setItem(key,JSON.stringify(state));$('note').textContent='已保存在此浏览器'}catch{$('note').textContent='请手动保存方案'}
+  if(save)try{localStorage.setItem(docKey,JSON.stringify(state));$('note').textContent='已保存在此浏览器'}catch{$('note').textContent='请手动保存方案'}
   if(!state.first.trim()||!state.second.trim())$('note').textContent='建议填齐两处高亮句';
   else if([state.first,state.second].some(v=>Array.from(v).length>18))$('note').textContent='高亮句过长，已压缩字宽';
 }
 mount();
-try{if(localStorage.getItem(key)){state=validate(JSON.parse(localStorage.getItem(key)));$('note').textContent='已恢复本地方案'}else $('note').textContent='示例文案 · 可直接编辑'}catch{}
+try{if(localStorage.getItem(docKey)){state=validate(JSON.parse(localStorage.getItem(docKey)));$('note').textContent='已恢复本地方案'}else $('note').textContent='示例文案 · 可直接编辑'}catch{}
 sync();rebuild();
 $('run').onclick=toggle;$('screen').onclick=toggle;$('restart').onclick=()=>play(0);
 $('repeat').onclick=()=>{loop=!loop;$('repeat').setAttribute('aria-pressed',loop)};
@@ -146,8 +146,8 @@ $('full').onclick=async()=>{
   try{await $('player').requestFullscreen()}catch{$('player').classList.toggle('big')}
 };
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape')$('player').classList.remove('big');
-  if($('box').open||e.target.closest('button,a,input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='Escape'&&$('player').classList.contains('big')){e.preventDefault();$('player').classList.remove('big')}
+  if($('article').hidden||$('box').open||e.target.closest('button,a,input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Space'){e.preventDefault();showPreview();toggle()}
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();pause();draw(frame+(e.key==='ArrowRight'?1:-1))}
 });

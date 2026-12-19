@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id),cv=$('canvas'),tabs=['内容','素材','样式','节奏','字幕','音效'],
 db=new Promise((ok,no)=>{let r=indexedDB.open('motion-library-studio-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('drafts');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
 db.catch(()=>{})
-let s,d,res={},scene,frame=0,running=false,repeat=true,listen=false,guide=false,rate=1,tab=0,flt='全部',base=0,ac,node,token=0,writing,op=0,activeFont,lastChange='',lastTime=0
+let s,d,res={},scene,frame=0,running=false,repeat=false,listen=false,guide=false,rate=1,tab=0,flt='全部',base=0,ac,node,token=0,writing,op=0,activeFont,lastChange='',lastTime=0
 let historyBack=[],future=[]
 const E=(tag,txt,cls)=>{let el=document.createElement(tag);if(txt!=null)el.textContent=txt;if(cls)el.className=cls;return el}
 function button(label,fn,cls){let e=E('button',label,cls);e.type='button';e.onclick=fn;return e}
@@ -20,6 +20,13 @@ function enable(){$('undo').disabled=!historyBack.length;$('redo').disabled=!fut
 async function saveLocal(a){
  try{let tx=(await db).transaction('drafts','readwrite');tx.objectStore('drafts').put(a,a.id)
  await new Promise((ok,no)=>{tx.oncomplete=ok;tx.onabort=no;tx.onerror=no})
+ // Keep the library index small. The actual draft and all media stay in IndexedDB.
+ try{
+  const k='motion-draft-v1-'+a.id
+  if(Object.keys(a.media).length||JSON.stringify(a)!==JSON.stringify(defaults(library[a.id]))){
+   localStorage.setItem(k,JSON.stringify({title:a.titleName,at:Date.now()}))
+  }else localStorage.removeItem(k)
+ }catch{}
  if(a===s){notice('已保存在此浏览器　·　跨设备请保存方案');validateCues()}
  }catch{notice('浏览器未能保存草稿，请点「保存方案」备份。',true)}
 }
@@ -78,27 +85,71 @@ function render(v=frame){
  $('seek').max=total(s)-1;$('seek').value=frame
  $('clock').textContent=(frame/30).toFixed(2)+' / '+(total(s)/30).toFixed(2)+' 秒'
  $('counter').textContent='F '+frame+' / '+(total(s)-1)
- Array.from($('rail').children).forEach((el,i)=>el.classList.toggle('active',frame>=startOf(s,i)&&frame<startOf(s,i+1)))
+ const strip=$('rail')
+ Array.from(strip.children).forEach((el,i)=>{
+  const active=frame>=startOf(s,i)&&frame<startOf(s,i+1)
+  if(active&&!el.classList.contains('active')&&strip.scrollWidth>strip.clientWidth){
+   const pos=el.getBoundingClientRect(),bounds=strip.getBoundingClientRect()
+   strip.scrollLeft+=Math.min(0,pos.left-bounds.left)+Math.max(0,pos.right-bounds.right)
+  }
+  el.classList.toggle('active',active);el.setAttribute('aria-current',String(active))
+ })
 }
 function jump(v){stop();render(v)}
-function play(){
+function play(intro=false){
  if(!s||exporting)return
  stop();if(frame>=total(s)-1)frame=0
  running=true;let id=token;$('play').textContent='Ⅱ 暂停';startSound();base=performance.now()-frame*1000/(30*rate)
  function tick(now){if(id!==token)return;let f=Math.floor((now-base)*.03*rate)
-  if(f>=total(s)){if(!repeat){jump(total(s)-1);return}stopSound();f=0;frame=0;startSound();base=now}
+  if(f>=total(s)){if(!repeat){jump(intro?locate():total(s)-1);return}stopSound();f=0;frame=0;startSound();base=now}
   if(frame!==f)render(f)
   requestAnimationFrame(tick)
  }
  render();requestAnimationFrame(tick)
 }
+// Frame numbers refer to the original shot. Resolve against the edited timeline.
+const viewAt={
+ '01':{a:55,unit1:55,left:55},
+ '02':{from:23,zoom:15},
+ '03':{dust:64,lines:161,spread:161,rel:161,left:161,right:161,unit:161,split:161},
+ '05':{one:63,label1:63,intro:63,hi1:63,x1:63,y1:63,w1:63,page:63},
+ '07':{items:9,demoPic:71,demo:71,detail:71,check:68},
+ '08':{again:157,result:157,wipe:68,caret:39},
+ '10':{title:38,result:301,pull:301,trend:89,main:38,pic1:88,pic2:144,pic3:234},
+ '13':{from:78,counter:103},
+ '14':{travel:16,gap:135,drop:155,texture:82,back:82,illustration:61,sheet:61},
+ '17':{one:21,distance:36,blink:10},
+ '18':{office:97,retreat:3},
+ '20':{title:13,level1:23,level2:36,level3:51,left:108,right:164,glitch:57,blur:183,zoom:104,arc:130,streak:87}
+}
+function locate(key){
+ let f=viewAt[d.id]?.[key]??d.at
+ if(d.id==='03'&&!s.split&&f>98)f=d.at
+ let lo=0,hi=total(s)-1
+ while(lo<hi){
+  const mid=(lo+hi)>>1
+  if(timeline(s,mid)<f)lo=mid+1
+  else hi=mid
+ }
+ return lo
+}
+const backLink=document.querySelector('.brand')
+backLink.onclick=async ev=>{
+ if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return
+ ev.preventDefault();stop()
+ if(s){clearTimeout(writing);await saveLocal(s)}
+ if(document.referrer&&new URL(document.referrer).origin===location.origin&&
+    new URL(document.referrer).pathname.replace(/index\.html$/,'')===new URL(backLink.href).pathname&&history.length>1)history.back()
+ else location.assign(backLink.href)
+}
+
 function rail(){
  $('rail').replaceChildren(...s.beats.map((b,i)=>{let el=button(b.label,()=>jump(startOf(s,i)));el.title='F'+startOf(s,i)+' · '+b.label+' · '+b.len+' 帧';return el}))
 }
 function catalog(){
  $('filters').replaceChildren(...['全部',...new Set(ids.map(i=>library[i].group))].map(v=>button(v,()=>{flt=v;catalog()},v===flt?'active':'')))
  $('catalog').replaceChildren(...ids.filter(id=>flt==='全部'||flt===library[id].group).map(id=>{
-  let a=library[id],b=button('',()=>{if(id!==s?.id){flt='全部';location.hash=id}},'tile'+(s?.id===id?' active':''))
+  let a=library[id],b=button('',()=>{if(id!==s?.id){location.replace('#'+id)}},'tile'+(s?.id===id?' active':''))
   let pic=E('img');pic.src='art/'+id+'.jpg';pic.alt='';let txt=E('span')
   txt.append(E('small','TSR '+(ranges[id]||id)+'  /  '+(a.frames/30).toFixed(2)+'s'),a.name);b.append(pic,txt);return b
  }))
@@ -108,14 +159,22 @@ async function activate(a,how='switch',focus){
  try{
  let media=await loadMedia(a)
  if(ver!==op)return
- if(how==='switch'){historyBack=[];future=[];tab=0;lastChange=''}
+ if(how==='switch'){if(flt!=='全部'&&flt!==library[a.id].group)flt='全部';historyBack=[];future=[];tab=0;lastChange=''}
  if(activeFont)document.fonts.delete(activeFont)
  if(media.font){activeFont=media.font;document.fonts.add(media.font)}
  s=a;d=library[s.id];res=media
  for(let v of Object.values(res))if(v instanceof HTMLVideoElement)v.onseeked=()=>{if(!running&&ver===op&&!exporting){let k=Object.keys(res).find(k=>res[k]===v);if(Math.abs(v.currentTime-videoTime(s,k,v,frame))>.002)seekClips(s,res,frame,false);else scene.draw(frame)}}
  scene=createScene(cv,s,res)
  document.title=d.name+' · 动效库';$('title').textContent=d.name;$('kicker').textContent='TSR '+(ranges[d.id]||d.id)+'　/　'+d.group+'　·　30 FPS'
- history.replaceState(null,'','#'+s.id);catalog();enable();rail();form();render(focus??d.at)
+ history.replaceState(null,'','#'+s.id);catalog();enable();rail();form();render(focus??locate())
+ if(how==='switch'){
+  $('form').scrollTop=0
+  if(matchMedia('(max-width:690px)').matches)window.scrollTo(0,0)
+  try{localStorage.setItem('motion-last-v1',s.id)}catch{}
+  if(focus==null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   frame=0;play(true)
+  }
+ }
  if(how!=='switch')cache()
  let tile=$('catalog').querySelector('.active')
  if(tile){
@@ -128,7 +187,10 @@ async function activate(a,how='switch',focus){
 }
 let switching=0
 async function route(){
- let key=location.hash.slice(1),id=ids.includes(key)?key:'01',ticket=++switching
+ let key=location.hash.slice(1),ticket=++switching
+ if(s&&key===s.id)return
+ if(!key){try{key=localStorage.getItem('motion-last-v1')}catch{}}
+ let id=ids.includes(key)?key:'01'
  if(s){stop();clearTimeout(writing);await saveLocal(s)}
  let temp=await getLocal(id),a=defaults(library[id])
  if(ticket!==switching)return
@@ -149,7 +211,8 @@ function field(obj,k,v,target=$('form'),key=k){
  function set(val){stop();remember(key);obj[k]=val
   if(k==='len')rail()
   if(['subs','cues','len'].includes(k))validateCues()
-  render();cache()
+  const slot=tab===1?Object.keys(s.layout).find(id=>s.layout[id]===obj):null
+  render((tab===0&&k!=='titleName')||slot?locate(slot||k):frame);cache()
  }
  if(typeof def==='number'){target.append(numeric(label,obj[k],extra,max,step||1,set));return}
  const area=typeof extra==='number',color=String(def).startsWith('#'),sel=Array.isArray(extra),bool=typeof def==='boolean'
@@ -173,10 +236,14 @@ function upload(k,label,kind,where){
   let a=copyState(s);if(url)a.media[k]=url;else delete a.media[k]
   if(a.layout[k])a.layout[k].hide=false
   if(k==='font')a.font=url?'导入字体':'黑体'
-  remember();let pos=$('form').scrollTop;await activate(a,'change',frame);$('form').scrollTop=pos
+  remember();let pos=$('form').scrollTop;await activate(a,'change',a.layout[k]?locate(k):frame);$('form').scrollTop=pos
  }
- file.onchange=async()=>{
-  let f=file.files[0];if(!f)return
+ file.onchange=()=>useFile(file.files[0])
+ pick.ondragover=e=>{e.preventDefault();pick.classList.add('dragging')}
+ pick.ondragleave=()=>pick.classList.remove('dragging')
+ pick.ondrop=e=>{e.preventDefault();pick.classList.remove('dragging');useFile(e.dataTransfer.files[0])}
+ async function useFile(f){
+  if(!f)return
   try{
    let owner=s,uri=await asURL(f);if(s!==owner)return
    if(kind==='font')uri=uri.replace(/^data:[^;]*;/,'data:font/ttf;')
@@ -195,7 +262,7 @@ function form(){
  const el=$('form');el.replaceChildren()
  const tip=v=>el.append(E('p',v,'tip')),fields=str=>str.split(' ').forEach(k=>field(s,k,fieldsOf(d)[k]))
  if(!tab){
-  tip(d.tip)
+  let hint=E('details');hint.append(E('summary','调整说明'),E('p',d.tip,'tip'))
   let panel=E('div',null,'adjust')
   panel.append(E('small','试换文案'))
   for(let [name,patch] of ideas[d.id])panel.append(button(name,()=>{
@@ -206,9 +273,9 @@ function form(){
    notice('已套用示例内容，保留素材、节奏和字幕。可撤销。')
   }))
   el.append(panel)
-  fields('titleName');Object.entries(d.fields).forEach(([k,v])=>field(s,k,v))}
+  Object.entries(d.fields).forEach(([k,v])=>field(s,k,v));fields('titleName');el.append(hint)}
  if(tab===1){
-  tip('选择图片或无声使用视频画面。按需设置缩放、裁切和透明度。素材保存在当前浏览器，导出的方案包含所选文件。')
+  tip('点击或拖入图片、视频。视频使用原画面，声音在音效页添加。')
   for(let [k,[label]] of Object.entries(slotsOf(d))){
    let part=E('details');part.open=!!res[k]||Object.keys(slotsOf(d))[0]===k;part.append(E('summary',label+(s.media[k]?'　· 自选素材':res[k]?'　· 示例图':'')))
    upload(k,res[k]?'更换'+label:'选择'+label,['page','mask'].includes(k)?'image':'video',part)
@@ -276,7 +343,8 @@ $('prev').onclick=()=>jump(frame-1)
 $('next').onclick=()=>jump(frame+1)
 $('seek').oninput=e=>jump(+e.target.value)
 $('play').onclick=cv.onclick=()=>running?stop():play()
-$('loop').onclick=()=>{$('loop').classList.toggle('active',repeat=!repeat)}
+$('start').onclick=()=>{frame=0;play()}
+$('loop').onclick=()=>{repeat=!repeat;$('loop').classList.toggle('active',repeat);$('loop').setAttribute('aria-pressed',String(repeat))}
 $('expand').onclick=()=>{$('expand').textContent=document.body.classList.toggle('big')?'收起':'放大'}
 $('rate').onchange=e=>{rate=+e.target.value;if(running)play()}
 $('listen').onclick=()=>{
@@ -285,7 +353,11 @@ $('listen').onclick=()=>{
 }
 document.addEventListener('keydown',e=>{
  if(!s||$('dialog').open||exporting)return
- if(e.key==='Escape'&&document.body.classList.contains('big'))$('expand').click()
+ if(e.key==='Escape'&&!e.isComposing){
+  if(document.body.classList.contains('big'))$('expand').click()
+  else if(!e.target.matches('input,textarea,select'))backLink.click()
+  return
+ }
  if(e.target.matches('input,textarea,select,[contenteditable]'))return
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(frame+(e.shiftKey?10:1)*(e.key==='ArrowRight'?1:-1))}
  if(e.code==='Space'&&!e.target.matches('button,summary,label')){e.preventDefault();$('play').click()}
@@ -305,7 +377,7 @@ $('file').onchange=async e=>{
 $('help').onclick=()=>{
  const box=modal('工作台用法')
  for(let [h,t]of [
- ['选模板','每组打开时先展示关键帧。点下方第一段回到开头。按空格播放或暂停，左右键逐帧移动，按住 Shift 每次跳 10 帧。'],
+ ['选模板','打开后预览一遍，再停在关键帧。改内容或换图会定位到对应画面。按 Esc 回动效库。按空格播放或暂停，左右键逐帧移动，按住 Shift 每次跳 10 帧。'],
  ['换内容','在内容区改文字、数据和专属动作。在素材区换图或视频。短视频播完停在末帧，预览可能跳帧。视频声音请另加到音效区。'],
  ['调节奏','30 帧等于 1 秒。点节奏的定位按钮找起点。字幕按行均分时长。音效跟随节点，音轨独立计时。样式里的安全框帮助检查右边和下方遮挡。'],
  ['保存与恢复','同一浏览器每组自动保留一份草稿。切换模板会清空撤销历史。请先保存 JSON 再导入其他版本。JSON 含所选素材，发给别人前检查授权和隐私。'],
