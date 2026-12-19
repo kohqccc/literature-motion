@@ -31,7 +31,7 @@ async function pack(){
  const a=copyState(s)
  async function get(path){const r=await fetch(path);if(!r.ok)throw Error('资源加载失败，请联网后重试');return r}
  for(let [k,[,src]] of Object.entries(slotsOf(d)))if(src&&!a.media[k])a.media[k]=await asURL(await(await get('./art/'+src+'.webp')).blob())
- const code=await Promise.all(['catalog','tracks','draw','media'].map(async name=>(await get('./'+name+'.js')).text()))
+ const code=await Promise.all(['catalog','tracks','draw','media'].map(async name=>(await get('./'+name+'.js?v=2')).text()))
  const body='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动效预览</title><style>body{margin:0;background:'+(s.transparent?'transparent':'#111')+';display:grid;place-items:center;height:100dvh}canvas{width:min(100vw,56.25dvh);height:auto}button{position:fixed;bottom:10px;right:10px;color:white;background:#161616a0;border:0;padding:8px;opacity:.6}</style><canvas width="1080" height="1920"></canvas><button>开声音</button><script>'+code.join('\n;\n')+'\n;('+offline.toString()+')('+JSON.stringify(a).replaceAll('<','\\u003c')+')</script></html>'
  return new Blob([body],{type:'text/html;charset=utf-8'})
 }

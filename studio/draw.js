@@ -25,7 +25,7 @@ function caption(s,n){
  return a[starts?starts.filter(v=>v<=n).length-1:Math.floor(n*a.length/total(s))]||''
 }
 function createScene(cv,s,res={}){
- const d=library[s.id],c=cv.getContext('2d'),W=1080,H=1920,pi=Math.PI,tau=2*pi;
+ const d=library[s.id],c=cv.getContext('2d',{willReadFrequently:true}),W=1080,H=1920,pi=Math.PI,tau=2*pi;
  const hold=fn=>{c.save();fn();c.restore()},at=(x,y,z,fn,angle=0)=>hold(()=>{c.translate(x,y);c.scale(z,z);c.rotate(angle);fn()}),
  alpha=(a,fn)=>{if(a>0)hold(()=>{c.globalAlpha*=clamp(a);fn()})};
  let f,n,A,B,C,face,particles,srcCache=''
@@ -327,8 +327,8 @@ function createScene(cv,s,res={}){
  function end(){
   let j=sample(tracks.end,f)
   if(!buffer){buffer=document.createElement('canvas');buffer.width=1080;buffer.height=1220}
-  const g=buffer.getContext('2d')
-  g.clearRect(0,0,1080,1220);g.lineJoin='round';g.lineCap='round'
+  const g=buffer.getContext('2d',{willReadFrequently:true})
+  g.clearRect(0,0,1080,1220);g.lineWidth=1;g.lineDashOffset=0;g.shadowColor='transparent';g.lineJoin='round';g.lineCap='round'
   function label(str,x,y,h,col,limit){
    if(!str)return
    g.save();g.translate(x,y);g.transform(1,0,-.13,1,0,0);g.font=s.weight+' '+h*s.fontScale/100+'px '+face
