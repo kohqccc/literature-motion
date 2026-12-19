@@ -23,7 +23,6 @@
 .mast i:after{transform:rotate(90deg)}
 .mast i:nth-child(even){left:100%}
 .mast i:nth-child(n+3){top:100%}
-.mast .stripe{position:absolute;top:0;bottom:0;left:50%;width:calc(var(--w)*.67);transform:translateX(-50%);background:linear-gradient(155deg,var(--hot),#f44314 52%,#9e161a)}
 .edition,#deckCode,#deckTime{position:absolute;left:5%;font:600 clamp(11px,1.05cqw,15px)/1.23 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em}
 .edition{line-height:.86;font-weight:950;letter-spacing:-.055em;transform:scaleX(1.35);transform-origin:left top}
 #deckCode,#deckTime{bottom:0}
@@ -118,7 +117,6 @@
  .fan .mast{height:calc(var(--w)*.91)}
  .fan #previous,.fan #following{top:calc(var(--w)*.595 - 24px)}
  .fan #previous{left:0}.fan #following{right:0}
- .mast .stripe{width:calc(var(--w)*.44)}
  .fan #newEffects{top:calc(var(--w)*1.15)}
  .fan .dial{top:calc(var(--w)*2.9)}
  #deckCode,.edition,#deckTime{font-size:10px}
