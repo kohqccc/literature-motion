@@ -1,10 +1,11 @@
-'use strict'
+export function bindExports({ $, E, cv, button, copyState, modal, notice, saveLocal, render, read, busy, assets }) {
+let s,d,res,scene,frame
 function download(blob,suffix){
  let a=E('a'),url=URL.createObjectURL(blob);a.href=url
  a.download=(s.titleName.trim()||d.name).replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,64)+suffix
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),90000)
 }
-$('save').onclick=()=>{if(s){download(new Blob([JSON.stringify(s)],{type:'application/json'}),'.json');saveLocal(s)}}
+$('save').onclick=()=>{({s,d}=read());if(s){download(new Blob([JSON.stringify(s)],{type:'application/json'}),'.json');saveLocal(s)}}
 function offline(settings){
  const canvas=document.querySelector('canvas'),btn=document.querySelector('button')
  loadMedia(settings).then(res=>{
@@ -29,7 +30,7 @@ function offline(settings){
 }
 async function pack(){
  const a=copyState(s)
- async function get(path){const r=await fetch(path);if(!r.ok)throw Error('资源加载失败，请联网后重试');return r}
+ async function get(path){const r=await fetch(new URL(path,assets));if(!r.ok)throw Error('资源加载失败，请联网后重试');return r}
  for(let [k,[,src]] of Object.entries(slotsOf(d)))if(src&&!a.media[k])a.media[k]=await asURL(await(await get('./art/'+src+'.webp')).blob())
  const code=await Promise.all(['catalog','tracks','draw','media'].map(async name=>(await get('./'+name+'.js?v=2')).text()))
  const body='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动效预览</title><style>body{margin:0;background:'+(s.transparent?'transparent':'#111')+';display:grid;place-items:center;height:100dvh}canvas{width:min(100vw,56.25dvh);height:auto}button{position:fixed;bottom:10px;right:10px;color:white;background:#161616a0;border:0;padding:8px;opacity:.6}</style><canvas width="1080" height="1920"></canvas><button>开声音</button><script>'+code.join('\n;\n')+'\n;('+offline.toString()+')('+JSON.stringify(a).replaceAll('<','\\u003c')+')</script></html>'
@@ -59,6 +60,7 @@ async function encoderDelay(cfg){
  }finally{for(let e of [enc,dec])if(e&&e.state!=='closed')e.close()}
 }
 async function movie(audio,check){
+ await ensureMuxer()
  const base={width:1080,height:1920,codec:'avc1.64002a',avc:{format:'avc'},bitrate:24000000,framerate:30}
  if(!window.VideoEncoder||!window.Mp4Muxer||!(await VideoEncoder.isConfigSupported(base)).supported)throw Error('此浏览器无法导出 H.264，请用桌面版 Chrome 打开网站。')
  const cfg={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:192000}
@@ -109,23 +111,27 @@ async function movie(audio,check){
  }finally{for(let e of [ve,ae])if(e&&e.state!=='closed')e.close()}
 }
 $('export').onclick=()=>{
- if(!s||exporting)return
+ if(read().exporting)return
+ ;({s,d,res,scene,frame}=read())
+ if(!s)return
  const box=modal('导出动效')
  box.append(E('p','1080 × 1920　·　30 fps　·　'+(total(s)/30).toFixed(2)+' 秒。音频会按音效页设置导出，与试听开关无关。'))
  function option(name,note,ext,run){
   let b=button(name,async()=>{
    let owner=s,progress=E('progress'),label=E('p','正在准备…')
-   box.replaceChildren(label,progress);exporting=true
+   box.replaceChildren(label,progress);busy(true)
    function check(v){
-    if(owner!==s||!$('dialog').open)throw Error('已取消')
+    if(owner!==read().s||!$('dialog').open)throw Error('已取消')
     progress.value=v;label.textContent='正在导出　'+Math.round(v*100)+'%　·　关闭可取消'
    }
    try{
+    if(!['.wav','.html'].includes(ext)&&!await fullMedia(res))throw Error('原图未加载完成。请联网后重试，或换成本机素材。')
+    check(0)
     let data=await run(check);check(1)
     if(!data)throw Error('生成失败，请重新导出。')
     if(data!==true)download(data,ext);$('dialog').close();notice('已生成 '+name+'，请查看浏览器下载。')
    }catch(e){if($('dialog').open)box.replaceChildren(E('p','导出失败　'+e.message),button('返回导出选项',()=>{ $('export').click() }))}
-   finally{exporting=false;render()}
+   finally{busy(false);render()}
   },'option')
   b.append(E('small',note));box.append(b)
  }
@@ -186,4 +192,6 @@ async function sequence(check){
   if(dest){await dest.close();return true}
   return new Blob(blocks,{type:'application/zip'})
  }catch(e){if(dest)await dest.abort().catch(()=>{});throw e}
+}
+
 }

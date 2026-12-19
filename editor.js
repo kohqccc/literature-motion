@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id);
+
 const all=q=>Array.from(document.querySelectorAll(q));
 const schemes=[
   ['原片黑红','#22221f','#deded7','#f23254','#f0f3e8','#008e78'],
@@ -67,22 +67,21 @@ function play(n){
   pause();draw(n);running=true;origin=frame;start=performance.now();playIcon();raf=requestAnimationFrame(tick);
 }
 function toggle(){if(running)pause();else play(frame>=anim.total-1?0:frame)}
+function showDocument(){window.dispatchEvent(new Event("motion:document"))}
 function jump(i){
-  showPreview();pause();draw(anim.beats[i]+(reduced?[12,15,Math.floor(state.sweep*.75),12][i]:0));
+  showDocument();pause();draw(anim.beats[i]+(reduced?[12,15,Math.floor(state.sweep*.75),12][i]:0));
   if(!reduced)play(frame);
 }
 function mount(){
   stages.forEach((name,i)=>{
-    const a=document.createElement('button');
-    a.innerHTML='<small>#0'+(i+1)+'</small><span>'+name+'<svg><use href="#arr"/></svg></span>';
-    a.onclick=()=>jump(i);$('chapters').append(a);
+    const a=$('chapters').children[i];
+    a.onclick=()=>jump(i);
     const b=document.createElement('button');b.textContent=name;b.onclick=()=>{pause();draw(anim.beats[i])};$('stages').append(b);
   });
-  schemes.forEach(([name,paper,ink,accent,band,focus],i)=>{
-    const btn=document.createElement('button');
-    btn.innerHTML='<span class="swatch">'+[paper,accent,band].map(col=>'<em style="background:'+col+'"></em>').join('')+'</span>'+name;
-    btn.onclick=()=>{Object.assign(state,palette(i));sync();rebuild(true);if(!reduced)play(anim.beats[2]+Math.round(state.sweep*.55))};
-    $('schemes').append(btn);
+  schemes.forEach((_,i)=>{
+    const btn=$('schemes').children[i];
+    btn.onclick=()=>{showDocument();Object.assign(state,palette(i));sync();rebuild(true);if(!reduced)play(anim.beats[2]+Math.round(state.sweep*.55))};
+
   });
   colorNames.forEach((k,i)=>{
     $('colors').insertAdjacentHTML('beforeend','<label><input type="color" data-k="'+k+'">'+['纸张背景','正文文字','重点原文','高亮色带','高亮文字'][i]+'</label>');
@@ -108,6 +107,9 @@ function mount(){
     all('.pane').forEach((el,j)=>el.hidden=j!==i);
   });
 }
+function markPalette(){
+  all('#schemes button').forEach((b,i)=>b.setAttribute('aria-pressed',colorNames.every(k=>state[k]===palette(i)[k])));
+}
 function sync(){
   for(const el of all('[data-k]')){
     const v=state[el.dataset.k];if(el.type==='checkbox')el.checked=v;else el.value=v;
@@ -126,7 +128,7 @@ function rebuild(save=false){
     $('v'+k).textContent=r[3]==='f'?v+' 帧 / '+(v/30).toFixed(2)+' s':v+r[3];
     document.querySelector('[data-k="'+k+'"]').style.setProperty('--pc',(v-r[1])*100/(+document.querySelector('[data-k="'+k+'"]').max-r[1])+'%');
   }
-  all('#schemes button').forEach((b,i)=>b.setAttribute('aria-pressed',colorNames.every(k=>state[k]===palette(i)[k])));
+  markPalette();
   all('#stages button').forEach((b,i)=>b.title='跳转至 '+clock(anim.beats[i])+' s');
   draw(frame);
   if(save)try{localStorage.setItem(docKey,JSON.stringify(state));$('note').textContent='已保存在此浏览器'}catch{$('note').textContent='请手动保存方案'}
@@ -135,17 +137,18 @@ function rebuild(save=false){
 }
 mount();
 try{if(localStorage.getItem(docKey)){state=validate(JSON.parse(localStorage.getItem(docKey)));$('note').textContent='已恢复本地方案'}else $('note').textContent='示例文案 · 可直接编辑'}catch{}
-sync();rebuild();
+sync();markPalette();
 $('run').onclick=toggle;$('screen').onclick=toggle;$('restart').onclick=()=>play(0);
 $('repeat').onclick=()=>{loop=!loop;$('repeat').setAttribute('aria-pressed',loop)};
 $('rate').onchange=()=>{rate=+$('rate').value;if(running)play(frame)};
 $('seek').oninput=e=>{pause();draw(+e.target.value)};
-$('demo').onclick=()=>{showPreview();play(0)};
+$('again').onclick=$('demo').onclick=()=>{showDocument();play(0)};
 $('full').onclick=async()=>{
   if(document.fullscreenElement)return document.exitFullscreen();
   try{await $('player').requestFullscreen()}catch{$('player').classList.toggle('big')}
 };
 document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('editing'))return;
   if(e.key==='Escape'&&$('player').classList.contains('big')){e.preventDefault();$('player').classList.remove('big')}
   if($('article').hidden||$('box').open||e.target.closest('button,a,input,textarea,select')||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Space'){e.preventDefault();showPreview();toggle()}
@@ -196,6 +199,7 @@ async function mp4(){
   box.addEventListener('close',cancel,{once:true});
   all('dialog .choice').forEach(b=>b.disabled=true);
   try{
+    await ensureMuxer();
     if(!window.VideoEncoder||!window.Mp4Muxer)throw Error('当前浏览器不支持 MP4 编码，请使用新版 Chrome 或导出 HTML。');
     const cfg={codec:'avc1.64002a',width,height,bitrate:50000000,framerate:30,hardwareAcceleration:'prefer-hardware',avc:{format:'avc'}};
     if(!(await VideoEncoder.isConfigSupported(cfg)).supported)cfg.hardwareAcceleration='no-preference';

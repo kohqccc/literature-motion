@@ -17,13 +17,40 @@ async function asset(url,role){
  }
  let img=new Image();img.src=url;await img.decode();return img
 }
-async function loadMedia(s,all={}){
+// Only the final export needs the full encoder. The bundled muxer is a classic script.
+let muxerJob
+function ensureMuxer(){
+ if(window.Mp4Muxer)return Promise.resolve()
+ if(!muxerJob)muxerJob=new Promise((ok,no)=>{
+  const script=document.createElement('script')
+  script.src=new URL('vendor/mp4-muxer.js',document.baseURI)
+  script.onload=ok
+  script.onerror=()=>{muxerJob=null;no(Error('编码器下载失败，请联网重试'))}
+  document.head.append(script)
+ })
+ return muxerJob
+}
+const stock=new Map(),decoded=new Map(),pendingMedia=new WeakMap()
+function fullMedia(media){return pendingMedia.get(media)??Promise.resolve(true)}
+function builtin(url){
+ if(!stock.has(url))stock.set(url,asset(url,'image').then(img=>{decoded.set(url,img);return img}).catch(err=>{stock.delete(url);throw err}))
+ return stock.get(url)
+}
+async function loadMedia(s,all={},base=document.baseURI,quick=false){
+ const pending=[]
  let out={},slots=slotsOf(library[s.id])
  let names=[...new Set([...Object.keys(slots),...Object.keys(s.media)])]
  await Promise.all(names.map(async k=>{
   let ref=s.media[k]||all[k]||(slots[k]?.[1]?'art/'+slots[k][1]+'.webp':'')
-  if(ref)out[k]=await asset(ref,k)
+  if(!ref)return
+  if(s.media[k]){out[k]=await asset(ref,k);return}
+  let path=new URL(ref,base).href
+  const small=quick&&typeof thumbnails!=='undefined'&&thumbnails[slots[k]?.[1]]
+  if(!small||decoded.has(path)){out[k]=await builtin(path);return}
+  out[k]=await builtin(small)
+  if(quick!=='card')pending.push(builtin(path).then(img=>{out[k]=img;return true},()=>false))
  }))
+ if(pending.length)pendingMedia.set(out,Promise.all(pending).then(flags=>flags.every(Boolean)))
  return out
 }
 function videoTime(s,k,v,f){

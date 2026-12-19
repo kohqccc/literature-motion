@@ -1,4 +1,5 @@
 'use strict';
+const $=id=>document.getElementById(id);
 
 // 公开目录接受独立的站内网页和外部 HTTPS 动效链接。
 const publicEffects = [
@@ -50,7 +51,7 @@ const publicEffects = [
       sync();rebuild(true);
     }
     $('box').close();
-    if(location.hash!=='#studio')location.hash='studio';else window.scrollTo({top:0,behavior:'instant'});
+    if(location.hash!=='#studio')location.hash='studio';else $('article').scrollIntoView();
   }
   function openLibrary(){
     entries=read();
@@ -95,7 +96,7 @@ const publicEffects = [
     drafts.sort((a,b)=>b.at-a.at).forEach(entry=>row(entry));
     entries.forEach(row);
     if(!$('catalog').childElementCount)$('catalog').textContent='还没有保存的方案。打开任意动效修改内容后，草稿会自动保留。';
-    $('modal').append(button('回动效库',()=>{ $('box').close();location.hash='top' },'library-add'));
+    $('modal').append(button('回动效库',()=>{ $('box').close();location.hash='library' },'library-add'));
     $('modal').append(button('＋ 添加动效',choose,'library-add'));
   }
   function edit(entry,index){

@@ -1,5 +1,9 @@
 'use strict';
 (() => {
+  const ready=new Promise(ok=>window.addEventListener('DOMContentLoaded',ok,{once:true}));
+  const poster=new Image();
+  poster.src='studio/art/gallery.webp';
+  poster.decode().then(()=>$('newEffects').dataset.ready='yes').catch(()=>$('newEffects').classList.add('noPoster'));
   const grid=$('newEffects'),query=$('find'),reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const groups=['全部','常用','数据','文字','多图','步骤','文献','转场'];
   const aliases={
@@ -36,7 +40,7 @@
     if(!a.hidden){a.href=last.target;a.textContent='继续编辑　'+last.name+' →';a.onclick=remember}
   }
   function remember(){
-    if(!$('gallery').hidden){
+    if(!$('library').hidden){
       galleryState={group,q:query.value,y:scrollY};
       history.replaceState(galleryState,'');
     }
@@ -46,10 +50,11 @@
   surface.width=540;surface.height=960;
   const thumbs=new Map();
   async function prepare(entry){
+    await ready;
     let {id,d}=entry;
     if(!d)return {motion:createMotion(surface,initial),frames:213,still:128};
     const refs=Object.fromEntries(Object.entries(slotsOf(d)).filter(([,v])=>v[1]).map(([k,v])=>[k,'./studio/art/'+v[1]+'.webp']));
-    if(!thumbs.has(id))thumbs.set(id,loadMedia(defaults(d),refs).catch(e=>{thumbs.delete(id);throw e}));
+    if(!thumbs.has(id))thumbs.set(id,loadMedia(defaults(d),refs,document.baseURI,'card').catch(e=>{thumbs.delete(id);throw e}));
     return {motion:createScene(surface,defaults(d),await thumbs.get(id)),frames:d.frames,still:d.at};
   }
   function drawCard(entry,model,n){
@@ -71,7 +76,7 @@
     const {entry,model}=current;
     entry.tile.classList.remove('playing');
     entry.preview.innerHTML=svg('play');entry.preview.setAttribute('aria-label','预览'+entry.name);
-    if(model)drawCard(entry,model,model.still);
+    entry.canvas.style.opacity='';
     current=null;
   }
   async function startCard(entry,manual){
@@ -88,7 +93,7 @@
         if(token!==current)return;
         const f=begin+Math.floor(Math.max(0,t-origin)*.03);
         if(f>=model.frames){stopCard();return}
-        if(f!==prev){drawCard(entry,model,f);prev=f}
+        if(f!==prev){drawCard(entry,model,f);token.lastFrame=prev=f;entry.canvas.style.opacity='1'}
         request=requestAnimationFrame(tick);
       }
       request=requestAnimationFrame(tick);
@@ -107,6 +112,8 @@
     a.onclick=remember;
     const canvas=e.canvas=element('canvas','motionSample');
     canvas.width=624;canvas.height=360;canvas.setAttribute('aria-hidden','true');
+    const index=list.indexOf(e);
+    visual.style.backgroundPosition=(index%4*100/3)+'% '+(Math.floor(index/4)*100/3)+'%';
     visual.append(canvas,element('small','length',((e.d?.frames||213)/30).toFixed(1)+'s'));
     const label=element('span','effectName',e.name);
     label.append(element('small','num',e.code||'文献'));
@@ -125,12 +132,10 @@
     tile.append(a,preview,star);grid.append(tile);
     a.addEventListener('pointerenter',ev=>{
       if(ev.pointerType!=='mouse'||reducedMotion.matches||current?.entry===e)return;
-      stopCard();hoverTimer=setTimeout(()=>startCard(e,false),140);
+      stopCard();hoverTimer=setTimeout(()=>startCard(e,false),70);
     });
     tile.addEventListener('pointerleave',ev=>{if(ev.pointerType==='mouse'&&!current?.manual)stopCard()});
-    prepare(e).then(model=>{if(current?.entry!==e)drawCard(e,model,model.still)}).catch(()=>{
-      if(e.d)canvas.style.background='center/contain no-repeat url(./studio/art/'+e.id+'.jpg)';
-    });
+    if(e.d)tile.addEventListener('pointerdown',()=>{prepare(e).catch(()=>{})},{passive:true});
   }
   function filter(){
     stopCard();
@@ -155,39 +160,175 @@
   function clear(){group='全部';query.value='';filter()}
   query.oninput=filter;$('noMatch').lastElementChild.onclick=clear;
   let galleryState=null;
-  function route(){
-    stopCard();pause();
+  const work=$('workbench'),main=document.querySelector('main');
+  let controller,boot,intent=0,opened=false,originLink,loading,initialRoute=true;
+  const workID=()=>/^#edit-(\d\d)$/.exec(location.hash)?.[1];
+  const changeID=id=>{
+    if(opened&&workID()!==id)history.replaceState(history.state,'','#edit-'+id);
+  };
+  function closeEditor(){
+    if(history.state?.fromGrid)history.back();
+    else{history.replaceState(galleryState,'','#library');route();$('library').scrollIntoView({behavior:'instant'})}
+  }
+  function warm(){
+    if(boot)return boot;
+    const shadow=work.shadowRoot||work.attachShadow({mode:'open'});
+    const css=element('link','');
+    css.rel='stylesheet';css.href='studio/studio.css?v=3';
+    const loaded=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject});
+    shadow.replaceChildren(css);
+    boot=Promise.all([import('./studio/editor.js?v=3'),import('./studio/shell.js'),loaded]).then(([api,layout])=>{
+      const shell=element('div','shell');
+      shell.innerHTML=layout.markup;shadow.append(shell);
+      controller=api.createEditor(shadow,{
+        close:closeEditor,changed:changeID,poster:id=>findID(id)?.tile.querySelector('.sample').style.backgroundPosition,
+        select:id=>{changeID(id);route()},
+        article:()=>{history.replaceState(history.state,'','#studio');route()}
+      });
+      return controller;
+    }).catch(err=>{boot=null;throw err});
+    return boot;
+  }
+  function select(entry){
+    const snap=current?.entry===entry&&current.model?current.lastFrame:null;
+    if($('box').open)$('box').close();
+    originLink=entry.tile.querySelector('a');
+    remember();
+    if(opened)changeID(entry.id);else history.pushState({fromGrid:true},'','#edit-'+entry.id);
+    route(snap);
+  }
+  document.addEventListener('click',ev=>{
+    const a=ev.target.closest('a[href]');
+    if(!a||ev.defaultPrevented||ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey||ev.button||a.target==='_blank')return;
+    if(['#library','#studio','#top'].includes(a.getAttribute('href'))){
+      ev.preventDefault();
+      const target=a.getAttribute('href');
+      if(location.hash!==target){
+        if(!opened)remember();
+        history.pushState(null,'',target);
+      }
+      if(target==='#top'){
+        route();
+        window.scrollTo({top:0,behavior:reducedMotion.matches?'instant':'smooth'});
+      }else ready.then(()=>route());
+      return;
+    }
+    const entry=list.find(item=>item.d&&a.href===new URL(item.target,document.baseURI).href);
+    if(!entry)return;
+    ev.preventDefault();select(entry);
+  });
+  function dismiss(){
+    if(!opened)return;
+    opened=false;controller?.close();
+    document.body.classList.remove('editing');work.inert=true;main.inert=false;
+    work.classList.remove('visible');
+    originLink?.focus({preventScroll:true});
+    originLink=null;
+  }
+  async function route(snap){
+    const ticket=++intent,id=workID(),firstRoute=initialRoute;initialRoute=false;
+    const returning=opened;
+    const entry=findID(id);
+    clearTimeout(loading);grid.removeAttribute('aria-busy');
+    grid.querySelector('.opening')?.classList.remove('opening');
+    stopCard();
+    if(document.readyState!=='loading'&&typeof pause==='function')pause();
+    if(entry?.d){
+      opened=true;
+      entry.tile.classList.add('opening');
+      grid.setAttribute('aria-busy','true');
+      loading=setTimeout(()=>{if(ticket===intent)entry.tile.classList.add('waiting')},160);
+      try{
+        await ready;
+        const api=await warm();
+        if(ticket!==intent)return;
+        const mounted=await api.open(id,typeof snap==='number'?snap:null);
+        if(ticket!==intent)return;
+        if(!mounted)throw Error('素材加载失败');
+        work.inert=false;main.inert=true;
+        document.body.classList.add('editing');
+        if(!work.classList.contains('visible')){
+          work.classList.add('visible');work.focus({preventScroll:true});
+        }
+      }catch(error){console.error(error);
+        if(ticket===intent){dismiss();location.replace(entry.target)}
+      }finally{
+        entry.tile.classList.remove('waiting');
+        if(ticket===intent){
+          clearTimeout(loading);grid.removeAttribute('aria-busy');entry.tile.classList.remove('opening');
+        }
+      }
+      return;
+    }
+    dismiss();
     const doc=location.hash==='#studio';
-    $('gallery').hidden=doc;$('article').hidden=!doc;
-    document.title=doc?'文献高亮 · 动效库':'动效库 · Motion Type';
+    $('library').hidden=doc;$('article').hidden=!doc;
+    document.title=doc?'文献高亮 · 动效库':'Literature Motion · 动效库';
     if(doc){
-      set(lastKey,'doc');window.scrollTo({top:0,behavior:'instant'});
+      set(lastKey,'doc');
+      if(!anim)rebuild();
+      $('article').scrollIntoView({behavior:reducedMotion.matches||firstRoute?'instant':'smooth'});
       if(!reducedMotion.matches)play(0);
     }else{
       const saved=history.state||galleryState||{};
+      if(!returning&&location.hash==='#library')saved.y=0;
+      if(!returning&&location.hash==='#top')saved.y=0;
       group=groups.includes(saved.group)?saved.group:'全部';
       query.value=typeof saved.q==='string'?saved.q:'';
       filter();
-      window.scrollTo({top:saved.y||0,behavior:'instant'});
+      showLast();
+      if(location.hash==='#library'&&!returning){
+        $('library').scrollIntoView({behavior:reducedMotion.matches||firstRoute?'instant':'smooth'});
+      }else if(returning)window.scrollTo({top:saved.y||0,behavior:'instant'});
     }
     showLast();
   }
+  function showDocument(){
+    intent++;dismiss();stopCard();pause();
+    if(location.hash!=='#studio'){
+      remember();history.pushState(null,'','#studio');
+    }
+    $('library').hidden=true;$('article').hidden=false;
+    document.title='文献高亮 · 动效库';
+    set(lastKey,'doc');
+    if(!anim)rebuild();
+    $('article').scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth'});
+  }
+  window.addEventListener('motion:document',showDocument);
+  $('myDocs').onclick=()=>$('collection').click();
   document.addEventListener('keydown',e=>{
-    if($('box').open||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+    if(opened&&e.key==='Escape'&&!work.classList.contains('visible')){closeEditor();return}
+    if(opened||$('box').open||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
     if(e.key==='Escape'&&!document.fullscreenElement){
-      if(!$('article').hidden){if(!e.target.closest('input,textarea,select')&&!e.defaultPrevented)location.hash='top'}
+      if(!$('article').hidden){if(!e.target.closest('input,textarea,select')&&!e.defaultPrevented)location.hash='library'}
       else if(current)stopCard();else{clear();query.blur()}
       return;
     }
-    if($('gallery').hidden)return;
-    if(e.key==='/'&&e.target!==query){e.preventDefault();query.select();query.focus()}
+    if($('library').hidden)return;
+    if(e.key==='/'&&e.target!==query){e.preventDefault();query.focus({preventScroll:true});query.select();$('library').scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth'})}
     if(e.key==='Enter'&&e.target===query)grid.querySelector('.effect:not([hidden]) a')?.click();
   });
   $('collection').addEventListener('click',stopCard);
   $('addEffect').addEventListener('click',stopCard);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCard()});
-  window.addEventListener('hashchange',route);
+  window.addEventListener('hashchange',()=>route());
   window.addEventListener('pageshow',()=>{showLast();stars=favorites();list.forEach(starLabel)});
   window.addEventListener('storage',()=>{stars=favorites();list.forEach(starLabel);showLast();if(group==='常用')filter()});
-  route();
+  if(location.hash==='#studio'||location.hash==='#library'||workID())ready.then(()=>route());else route();
+  ready.then(()=>{
+    if(!navigator.connection?.saveData){
+      warm().catch(()=>{});
+      const first=findID(get(lastKey));
+      const target=first?.d&&Object.keys(first.d.slots).length?first:findID('10');
+      if(!workID()&&location.hash!=='#studio'){
+        const base=new URL('./studio/',document.baseURI);
+        loadMedia(defaults(target.d),{},base).catch(()=>{});
+      }
+    }
+    if(grid.classList.contains('noPoster'))fallback();
+  });
+  function fallback(){
+    for(const e of list)prepare(e).then(m=>{if(current?.entry!==e){drawCard(e,m,m.still);e.canvas.style.opacity='1'}}).catch(()=>{});
+  }
+  poster.onerror=()=>ready.then(fallback);
 })();

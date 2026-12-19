@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101111">
+<meta name="theme-color" content="#1a0e0b">
 <title>动效库 · Motion Library</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=grid1">
-<script defer src="vendor/mp4-muxer.js"></script>
-<script defer src="motion.js"></script>
-<script defer src="editor.js?v=grid1"></script>
+<link rel="preload" href="studio/art/gallery.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="style.css?v=fast1">
 <script defer src="studio/catalog.js"></script>
+<script defer src="library.js?v=fast1"></script>
+<script defer src="gallery.js?v=fast1"></script>
+<script defer src="motion.js"></script>
+<script defer src="editor.js?v=fast1"></script>
 <script defer src="studio/tracks.js"></script>
 <script defer src="studio/draw.js?v=2"></script>
-<script defer src="studio/media.js"></script>
-<script defer src="library.js?v=grid1"></script>
-<script defer src="gallery.js"></script>
+<script defer src="studio/thumbnails.js"></script>
+<script defer src="studio/media.js?v=3"></script>
 </head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -28,24 +29,36 @@
 <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 </defs></svg>
 <main>
+<div class="cover">
+<header>
+<nav><a class="brand" href="#top">MOTION TYPE</a><a class="libraryLink" href="#library">动效库</a><a class="link" href="#studio">编辑器</a><button class="link" id="help">使用说明</button><a class="link" href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">GitHub <svg class="up"><use href="#arr"/></svg></a>
+<a class="pill" href="#studio">开始制作 <i><svg><use href="#arr"/></svg></i></a></nav>
+<div class="intro">
+<div class="headline"><p>文献高亮动效</p><h1>Literature<br>Motion</h1></div>
+<div class="side"><h2>让重点，一行行浮现。</h2><p>贴入原文，标出关键句。<br>镜头跟随文字，自动推近、换行。</p>
+<button id="demo"><i><svg><use href="#play"/></svg></i>播放示例</button></div>
+</div>
+<div id="chapters" aria-label="跳转到动效节点"><button><small>#01</small><span>文献入场<svg><use href="#arr"></use></svg></span></button><button><small>#02</small><span>镜头推近<svg><use href="#arr"></use></svg></span></button><button><small>#03</small><span>逐字高亮<svg><use href="#arr"></use></svg></span></button><button><small>#04</small><span>换行追踪<svg><use href="#arr"></use></svg></span></button></div>
+</header>
+<div class="themes"><h3>配色预设<small>Color presets</small></h3><div id="schemes"><button><span class="swatch"><em style="background:#22221f"></em><em style="background:#f23254"></em><em style="background:#f0f3e8"></em></span>原片黑红</button><button><span class="swatch"><em style="background:#f1eadb"></em><em style="background:#b3391d"></em><em style="background:#ffcb4f"></em></span>暖白朱砂</button><button><span class="swatch"><em style="background:#111a2a"></em><em style="background:#7ca7ff"></em><em style="background:#adfce7"></em></span>夜蓝荧光</button><button><span class="swatch"><em style="background:#2a1112"></em><em style="background:#ff7754"></em><em style="background:#ff6e30"></em></span>暮色橙红</button></div></div>
+</div>
+<div id="library">
 <nav id="sitebar" aria-label="动效库导航">
-<a class="brand" href="#top" aria-label="返回动效库"><svg viewBox="0 0 36 28" aria-hidden="true"><path fill="currentColor" stroke="none" d="M0 26 10 2h7L7 26zm11 0L21 2h7L18 26zm11 0L32 2h4L26 26z"/></svg>MOTION TYPE</a>
+<h2>动效库 <small id="resultCount" role="status"></small></h2>
 <a id="lastEdit" hidden></a>
 <button id="collection">我的方案</button>
 <button class="pill" id="addEffect">添加动效<i><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></i></button>
 </nav>
 <div id="gallery">
-<div class="gridTitle"><h1>动效库 <small id="resultCount" role="status"></small></h1>
-<div class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" placeholder="搜名称、用途或 TSR 编号" aria-label="搜索动效" autocomplete="off"><kbd>/</kbd></div>
+<div class="gridTitle"><div class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" placeholder="搜名称、用途或 TSR 编号" aria-label="搜索动效" autocomplete="off"><kbd>/</kbd></div>
 </div>
 <div class="browse"><div id="groups" role="group" aria-label="筛选动效"></div><span id="hint">悬停预览　点击编辑</span></div>
 <div id="newEffects"></div>
 <div id="noMatch" hidden><p></p><button>显示全部动效</button></div>
 </div>
+</div>
 <div id="article" hidden>
-<div class="docBar"><a href="#top">← 动效库</a><button id="demo">从头播放</button><button id="help">使用说明</button></div>
-<div id="chapters" hidden></div>
-<div class="themes"><h3>配色预设<small>Color presets</small></h3><div id="schemes"></div></div>
+<div class="docBar"><a href="#library">← 动效库</a><button id="again">从头播放</button><button id="myDocs">我的方案</button></div>
 <section id="studio">
 <div class="heading"><div><div class="eyebrow">Motion Studio</div><h2>文献编辑器</h2></div>
 <div class="actions"><button id="storeEffect">存入动效库</button><button id="load">导入方案</button><button id="save">保存方案</button><button class="pill orange" id="export">导出动效<i><svg><use href="#arr"/></svg></i></button></div></div>
@@ -86,6 +99,7 @@
 </div>
 <footer><strong>MOTION TYPE</strong><span>本地处理，文案留在当前浏览器</span><a href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">源代码 <svg class="up"><use href="#arr"/></svg></a></footer>
 </main>
+<div id="workbench" role="region" aria-label="动效工作台" tabindex="-1" inert></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 <dialog id="box"><button class="x" aria-label="关闭"><svg><use href="#close"/></svg></button><div id="modal"></div></dialog>
 <div id="toast" role="status"></div>

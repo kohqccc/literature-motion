@@ -1,6 +1,6 @@
 // Examples are written for demonstrating layout, not for citation.
-const ranges={'03':'03–04','05':'05–06','08':'08–09','10':'10–12','18':'18–19','20':'20–21'}
-const ideas={
+export const ranges={'03':'03–04','05':'05–06','08':'08–09','10':'10–12','18':'18–19','20':'20–21'}
+export const ideas={
 '01':[
  ['改版前后',{title:'改版后省了多少时间',note:'示例  /  完成同一项工作',left:'改版前',a:80,unit1:'分钟',right:'改版后',b:24,unit2:'分钟',limit:100}],
  ['盈亏对照',{title:'两条业务线的净利润',note:'示例  /  同一季度',left:'门店',a:-7.5,unit1:'万',right:'线上',b:18,unit2:'万',swap:true}]],

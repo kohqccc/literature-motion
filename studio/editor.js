@@ -1,5 +1,10 @@
-'use strict'
-const $=id=>document.getElementById(id),cv=$('canvas'),tabs=['内容','素材','样式','节奏','字幕','音效'],
+import {ideas,ranges} from './ideas.js?v=3'
+import {bindExports} from './export.js?v=3'
+const assets=new URL('./',import.meta.url)
+export function createEditor(root,nav){
+const shell=root.querySelector('.shell')||document.body
+let shown=!nav, pendingId='', edited=false
+const $=id=>root.getElementById(id),cv=$('canvas'),tabs=['内容','素材','样式','节奏','字幕','音效'],
 db=new Promise((ok,no)=>{let r=indexedDB.open('motion-library-studio-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('drafts');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})
 db.catch(()=>{})
 let s,d,res={},scene,frame=0,running=false,repeat=false,listen=false,guide=false,rate=1,tab=0,flt='全部',base=0,ac,node,token=0,writing,op=0,activeFont,lastChange='',lastTime=0
@@ -35,7 +40,7 @@ function validateCues(){
  let count=s.subs.split('\n').map(t=>s.clean?t.replace(/[\p{P}…·～]/gu,''):t).filter(t=>t.trim()).length
  if(s.cues.trim()&&!cueFrames(s,count))notice('字幕起始帧无效，暂时按时长均分。共 '+count+' 句，可用帧 0–'+(total(s)-1),true)
 }
-function cache(){clearTimeout(writing);let draft=s;writing=setTimeout(()=>saveLocal(draft),380)}
+function cache(){edited=true;clearTimeout(writing);let draft=s;writing=setTimeout(()=>{if(s===draft)edited=false;saveLocal(draft)},380)}
 const types={font:'font/ttf,font/otf,font/woff,font/woff2,.ttf,.otf,.woff,.woff2',audio:'audio/*',image:'image/png,image/jpeg,image/webp',video:'image/png,image/jpeg,image/webp,video/mp4,video/webm'}
 function checked(raw){
  if(!raw||!ids.includes(raw.id)||raw.version!==1)throw Error('请选择工作台导出的 JSON 方案')
@@ -92,7 +97,7 @@ function render(v=frame){
    const pos=el.getBoundingClientRect(),bounds=strip.getBoundingClientRect()
    strip.scrollLeft+=Math.min(0,pos.left-bounds.left)+Math.max(0,pos.right-bounds.right)
   }
-  el.classList.toggle('active',active);el.setAttribute('aria-current',String(active))
+  if(el.getAttribute('aria-current')!==String(active)){el.classList.toggle('active',active);el.setAttribute('aria-current',String(active))}
  })
 }
 function jump(v){stop();render(v)}
@@ -122,8 +127,8 @@ const viewAt={
  '18':{office:97,retreat:3},
  '20':{title:13,level1:23,level2:36,level3:51,left:108,right:164,glitch:57,blur:183,zoom:104,arc:130,streak:87}
 }
-function locate(key){
- let f=viewAt[d.id]?.[key]??d.at
+function locate(key,reference){
+ let f=reference??viewAt[d.id]?.[key]??d.at
  if(d.id==='03'&&!s.split&&f>98)f=d.at
  let lo=0,hi=total(s)-1
  while(lo<hi){
@@ -133,11 +138,24 @@ function locate(key){
  }
  return lo
 }
-const backLink=document.querySelector('.brand')
+const backLink=root.querySelector('.brand')
+if(nav){
+ backLink.href='#top'
+ const docLink=root.querySelector('aside a')
+ docLink.href='#studio'
+ docLink.onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();nav.article()}}
+}
+function flush(){
+ clearTimeout(writing)
+ if(!s||!edited)return
+ edited=false
+ return saveLocal(s)
+}
 backLink.onclick=async ev=>{
  if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return
  ev.preventDefault();stop()
- if(s){clearTimeout(writing);await saveLocal(s)}
+ if(nav){nav.close();return}
+ await flush()
  if(document.referrer&&new URL(document.referrer).origin===location.origin&&
     new URL(document.referrer).pathname.replace(/index\.html$/,'')===new URL(backLink.href).pathname&&history.length>1)history.back()
  else location.assign(backLink.href)
@@ -149,53 +167,79 @@ function rail(){
 function catalog(){
  $('filters').replaceChildren(...['全部',...new Set(ids.map(i=>library[i].group))].map(v=>button(v,()=>{flt=v;catalog()},v===flt?'active':'')))
  $('catalog').replaceChildren(...ids.filter(id=>flt==='全部'||flt===library[id].group).map(id=>{
-  let a=library[id],b=button('',()=>{if(id!==s?.id){location.replace('#'+id)}},'tile'+(s?.id===id?' active':''))
-  let pic=E('img');pic.src='art/'+id+'.jpg';pic.alt='';let txt=E('span')
+  let a=library[id],b=button('',()=>{if(id!==s?.id||pendingId){if(nav)nav.select(id);else location.replace('#'+id)}},'tile'+(s?.id===id?' active':''))
+  let pic=E('span',null,'poster'),pos=nav?.poster(id)
+  if(pos)pic.style.backgroundPosition=pos
+  else{pic=E('img');pic.src=new URL('art/'+id+'.jpg',assets);pic.decoding='async';pic.alt=''}
+  let txt=E('span')
   txt.append(E('small','TSR '+(ranges[id]||id)+'  /  '+(a.frames/30).toFixed(2)+'s'),a.name);b.append(pic,txt);return b
  }))
 }
-async function activate(a,how='switch',focus){
+async function activate(a,how='switch',focus,preview){
  stop();let ver=++op
  try{
- let media=await loadMedia(a)
+ let media=await loadMedia(a,{},assets,!!nav)
  if(ver!==op)return
  if(how==='switch'){if(flt!=='全部'&&flt!==library[a.id].group)flt='全部';historyBack=[];future=[];tab=0;lastChange=''}
  if(activeFont)document.fonts.delete(activeFont)
  if(media.font){activeFont=media.font;document.fonts.add(media.font)}
  s=a;d=library[s.id];res=media
- for(let v of Object.values(res))if(v instanceof HTMLVideoElement)v.onseeked=()=>{if(!running&&ver===op&&!exporting){let k=Object.keys(res).find(k=>res[k]===v);if(Math.abs(v.currentTime-videoTime(s,k,v,frame))>.002)seekClips(s,res,frame,false);else scene.draw(frame)}}
+ for(let v of Object.values(res))if(v instanceof HTMLVideoElement)v.onseeked=()=>{if(!running&&shown&&Object.values(res).includes(v)&&!exporting){let k=Object.keys(res).find(k=>res[k]===v);if(Math.abs(v.currentTime-videoTime(s,k,v,frame))>.002)seekClips(s,res,frame,false);else scene.draw(frame)}}
  scene=createScene(cv,s,res)
  document.title=d.name+' · 动效库';$('title').textContent=d.name;$('kicker').textContent='TSR '+(ranges[d.id]||d.id)+'　/　'+d.group+'　·　30 FPS'
- history.replaceState(null,'','#'+s.id);catalog();enable();rail();form();render(focus??locate())
+ if(nav)nav.changed(s.id);else history.replaceState(null,'','#'+s.id)
+ if(how==='switch'||!$('catalog').children.length)catalog()
+ enable();rail();form()
+ const autoplay=how==='switch'&&focus==null&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(!autoplay)render(focus??locate())
  if(how==='switch'){
   $('form').scrollTop=0
-  if(matchMedia('(max-width:690px)').matches)window.scrollTo(0,0)
+  if(nav)root.host.scrollTop=0;else if(matchMedia('(max-width:690px)').matches)window.scrollTo(0,0)
   try{localStorage.setItem('motion-last-v1',s.id)}catch{}
-  if(focus==null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   frame=0;play(true)
+  if(autoplay){
+   frame=preview!=null?locate(null,preview):0;play(true)
   }
  }
+ if(pendingMedia.has(media))fullMedia(media).then(ok=>{
+  if(res!==media||!shown)return
+  if(!ok)notice('原图加载失败，正在显示预览。请联网重试或替换图片。',true)
+  else if(!running&&!exporting)render()
+ })
  if(how!=='switch')cache()
  let tile=$('catalog').querySelector('.active')
- if(tile){
+ if(tile)requestAnimationFrame(()=>{
+  if(!tile.isConnected||ver!==op)return
   const container=$('catalog'),a=tile.getBoundingClientRect(),b=container.getBoundingClientRect()
   container.scrollLeft+=Math.min(0,a.left-b.left)+Math.max(0,a.right-b.right)
   container.scrollTop+=Math.min(0,a.top-b.top)+Math.max(0,a.bottom-b.bottom)
- }
+ })
  return true
  }catch(e){notice('载入失败，检查素材格式。'+e.message,true);return false}
 }
 let switching=0
-async function route(){
- let key=location.hash.slice(1),ticket=++switching
- if(s&&key===s.id)return
+async function route(requested,preview){
+ const wasOpen=shown
+ shown=true
+ let key=typeof requested==='string'?requested:location.hash.slice(1),ticket=++switching
+ if(s&&key===s.id){
+  if(pendingId&&pendingId!==key)op++
+  pendingId=''
+  document.title=d.name+' · 动效库'
+  if(!wasOpen&&!matchMedia('(prefers-reduced-motion: reduce)').matches){frame=preview!=null?locate(null,preview):0;play(true)}
+  return true
+ }
  if(!key){try{key=localStorage.getItem('motion-last-v1')}catch{}}
  let id=ids.includes(key)?key:'01'
- if(s){stop();clearTimeout(writing);await saveLocal(s)}
+ pendingId=id
+ if(s){stop();flush()}
+ op++
  let temp=await getLocal(id),a=defaults(library[id])
  if(ticket!==switching)return
  try{if(temp)a=checked(temp)}catch{notice('草稿格式不符，显示内置示例',true)}
- if(!await activate(a)&&temp&&ticket===switching)await activate(defaults(library[id]))
+ let ok=await activate(a,'switch',undefined,preview)
+ if(!ok&&temp&&ticket===switching)ok=await activate(defaults(library[id]))
+ if(ticket===switching)pendingId=''
+ return ok
 }
 function numeric(label,v,min,max,step,fn){
  let l=E('label',null,'field'),pair=E('div',null,'pair'),r=E('input'),a=E('input')
@@ -345,22 +389,24 @@ $('seek').oninput=e=>jump(+e.target.value)
 $('play').onclick=cv.onclick=()=>running?stop():play()
 $('start').onclick=()=>{frame=0;play()}
 $('loop').onclick=()=>{repeat=!repeat;$('loop').classList.toggle('active',repeat);$('loop').setAttribute('aria-pressed',String(repeat))}
-$('expand').onclick=()=>{$('expand').textContent=document.body.classList.toggle('big')?'收起':'放大'}
+$('expand').onclick=()=>{$('expand').textContent=shell.classList.toggle('big')?'收起':'放大'}
 $('rate').onchange=e=>{rate=+e.target.value;if(running)play()}
 $('listen').onclick=()=>{
  listen=!listen;$('listen').classList.toggle('active',listen);$('listen').textContent=listen?'关声音':'开声音'
  if(running)play()
 }
 document.addEventListener('keydown',e=>{
+ if(!shown)return
+ const target=e.composedPath()[0]
  if(!s||$('dialog').open||exporting)return
  if(e.key==='Escape'&&!e.isComposing){
-  if(document.body.classList.contains('big'))$('expand').click()
-  else if(!e.target.matches('input,textarea,select'))backLink.click()
+  if(shell.classList.contains('big'))$('expand').click()
+  else if(!target.matches('input,textarea,select'))backLink.click()
   return
  }
- if(e.target.matches('input,textarea,select,[contenteditable]'))return
+ if(target.matches('input,textarea,select,[contenteditable]'))return
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(frame+(e.shiftKey?10:1)*(e.key==='ArrowRight'?1:-1))}
- if(e.code==='Space'&&!e.target.matches('button,summary,label')){e.preventDefault();$('play').click()}
+ if(e.code==='Space'&&!target.matches('button,summary,label')){e.preventDefault();$('play').click()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
 })
 $('open').onclick=()=>$('file').click()
@@ -384,6 +430,17 @@ $('help').onclick=()=>{
  ['导出','使用桌面版 Chrome。渲染期间保持标签页在前台。建议用短素材，长时间或多个大文件可能耗尽浏览器内存。']
  ])box.append(E('h3',h),E('p',t))
 }
-window.addEventListener('hashchange',route)
-window.addEventListener('DOMContentLoaded',route)
-window.addEventListener('pagehide',()=>{if(s)saveLocal(s)})
+bindExports({$,E,cv,button,copyState,modal,notice,saveLocal,render,assets,
+ read:()=>({s,d,res,scene,frame,exporting}),busy:value=>{exporting=value}})
+if(!nav){
+ window.addEventListener('hashchange',route)
+ route()
+}
+window.addEventListener('pagehide',flush)
+return {open:route,close(){
+ shown=false;switching++;op++;pendingId=''
+ stop();flush()
+ if($('dialog').open)$('dialog').close()
+ if(shell.classList.contains('big'))$('expand').click()
+}}
+}
