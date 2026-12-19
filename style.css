@@ -134,3 +134,18 @@ output{font-size:12px}.actions{gap:14px}.transport{padding:13px}.tabs{gap:19px}#
 @media(max-width:760px){.actions{flex-wrap:wrap;row-gap:14px}.actions button{white-space:nowrap}}
 @media(max-width:560px){#help{display:none}#collection{font-size:13px}nav{gap:10px}.actions{gap:12px;font-size:13px}.actions .pill{padding-left:12px;gap:6px}.brand{font-size:16px}}
 @media(max-width:380px){.brand{font-size:14px}nav{gap:6px}nav .pill{font-size:12px;gap:6px}}
+
+/* Gallery of editable scenes */
+.shelf{padding:2.5cqw var(--pad) 0}.shelfTitle{display:flex;align-items:center;gap:9px;margin:0 0 15px}
+.shelfTitle h2{font-size:clamp(17px,1.8cqw,25px);margin-right:auto}
+.shelfTitle small{color:#bfbfbb;font-weight:400;font-size:13px;margin-left:4px}
+.shelfTitle a{font-size:14px;color:#ff9d61;margin-right:10px}
+.shelfTitle button{width:30px;height:30px;border:1px solid #484848;border-radius:50%}
+#newEffects{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 0 18px;border-bottom:1px solid #373736;scrollbar-width:thin;scrollbar-color:#555 transparent}
+#newEffects a{scroll-snap-align:start;display:block;flex:0 0 clamp(155px,14.5cqw,212px);font-size:14px;font-weight:600}
+#newEffects a:focus-visible{outline-offset:-2px}
+#newEffects span{display:block;color:#bcbbb7;font:11px/1.6 ui-monospace,monospace;margin:9px 0 2px}
+#newEffects img{border-radius:9px;width:100%;aspect-ratio:420/304;display:block}
+.shelfTitle button:hover,#newEffects a:hover{color:#ff8850}.newStudio:hover{text-decoration:underline}
+@media(max-width:820px){.newStudio{display:none}.shelf{padding-top:22px}}
+@media(max-width:475px){.shelfTitle button{display:none}.shelfTitle a{margin:0}}

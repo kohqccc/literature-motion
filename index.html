@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#1a0e0b">
 <title>动效库 · Motion Library</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1219">
 <script defer src="vendor/mp4-muxer.js"></script>
 <script defer src="motion.js"></script>
 <script defer src="editor.js"></script>
-<script defer src="library.js"></script>
+<script defer src="library.js?v=1219"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -25,7 +25,7 @@
 <main>
 <div class="cover">
 <header>
-<nav><a class="brand" href="#top">MOTION TYPE</a><button id="collection">全部动效</button><button class="link" id="help">使用说明</button><a class="link" href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">GitHub <svg class="up"><use href="#arr"/></svg></a>
+<nav><a class="brand" href="#top">MOTION TYPE</a><a class="newStudio" href="./studio/index.html#10">拆活工作台 ↗</a><button id="collection">全部动效</button><button class="link" id="help">使用说明</button><a class="link" href="https://github.com/kohqccc/literature-motion" target="_blank" rel="noopener">GitHub <svg class="up"><use href="#arr"/></svg></a>
 <button class="pill" id="addEffect">添加动效<i><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></i></button></nav>
 <div class="intro">
 <div class="headline"><p>动效库</p><h1>Motion<br>Library</h1></div>
@@ -34,6 +34,9 @@
 </div>
 <div id="chapters" aria-label="跳转到动效节点"></div>
 </header>
+<div class="shelf">
+<div class="shelfTitle"><h2>拆活动效 <small>12 组</small></h2><a href="./studio/index.html#10">进入工作台 ↗</a><button id="moreLeft" aria-label="向前浏览">←</button><button id="moreRight" aria-label="向后浏览">→</button></div>
+<div id="newEffects"></div></div>
 <div class="themes"><h3>配色预设<small>Color presets</small></h3><div id="schemes"></div></div>
 </div>
 <section id="studio">

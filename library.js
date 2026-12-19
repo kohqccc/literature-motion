@@ -2,10 +2,32 @@
 
 // 公开目录接受独立的站内网页和外部 HTTPS 动效链接。
 const publicEffects = [
-  {name:'文献高亮', editor:true}
+  {name:'文献高亮', editor:true},
+  {name:'同轴双柱起量', url:'./studio/index.html#01', code:'01'},
+  {name:'大数字拉远', url:'./studio/index.html#02', code:'02'},
+  {name:'聚字与一对多分线', url:'./studio/index.html#03', code:'03–04'},
+  {name:'原文横移高亮', url:'./studio/index.html#05', code:'05–06'},
+  {name:'多步进度接力', url:'./studio/index.html#07', code:'07'},
+  {name:'透视对话与追问', url:'./studio/index.html#08', code:'08–09'},
+  {name:'主图分支与回推', url:'./studio/index.html#10', code:'10–12'},
+  {name:'定心饼图', url:'./studio/index.html#13', code:'13'},
+  {name:'挂板与双签', url:'./studio/index.html#14', code:'14'},
+  {name:'亮边框换主语', url:'./studio/index.html#17', code:'17'},
+  {name:'等距换景与点阵', url:'./studio/index.html#18', code:'18–19'},
+  {name:'多字错切与回焦', url:'./studio/index.html#20', code:'20–21'}
 ];
 
 (() => {
+  const shelf=$('newEffects');
+  for(const entry of publicEffects.filter(item=>item.code)){
+    const tile=document.createElement('a'),img=document.createElement('img'),label=document.createElement('span');
+    tile.href=entry.url;
+    img.src='./studio/art/'+entry.code.slice(0,2)+'.jpg';
+    img.alt='';label.textContent='TSR '+entry.code;
+    tile.append(img,label,entry.name);shelf.append(tile);
+  }
+  $('moreLeft').onclick=() => shelf.scrollBy({left:-shelf.clientWidth*.86,behavior:'smooth'});
+  $('moreRight').onclick=() => shelf.scrollBy({left:shelf.clientWidth*.86,behavior:'smooth'});
   const storeKey='motion-library-entries-v1';
   function webAddress(value, published=false) {
     const url=published?new URL(value,document.baseURI):new URL(value);
@@ -52,7 +74,7 @@ const publicEffects = [
         const url=webAddress(entry.url,published);
         item=document.createElement('a');
         item.href=url.href;item.target='_blank';item.rel='noopener noreferrer';
-        description=(published?'公开动效':'个人链接')+' · '+(url.host||'本地网页')+' ↗';
+        description=entry.code?'TSR '+entry.code+' · 打开工作台 ↗':(published?'公开动效':'个人链接')+' · '+(url.host||'本地网页')+' ↗';
       }else{
         item=button('',()=>loadTemplate(entry.settings));
         description=entry.editor?'内置编辑器 · 继续编辑':'个人模板 · 载入编辑器';
