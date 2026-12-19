@@ -195,7 +195,7 @@ function createRibbon(host){
   art.width=out.width=w;art.height=pitch*6;out.height=h;
   const src=art.getContext('2d'),ctx=out.getContext('2d');
   src.font='900 260px Arial, sans-serif';
-  src.fillStyle=src.strokeStyle='#101012';src.lineJoin='round';
+  src.fillStyle=src.strokeStyle=getComputedStyle(host).color;src.lineJoin='round';
   src.translate(14,0);src.transform((w-28)/src.measureText('MOTION TYPE').width,-.096*(w-28)/src.measureText('MOTION TYPE').width,0,1,0,192);
   for(let i=0;i<6;i++){
     src.lineWidth=i%2?4:11;
