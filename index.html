@@ -8,9 +8,11 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="studio/art/gallery.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="style.css?v=fast1">
+<link rel="stylesheet" href="deck.css?v=arc1">
 <script defer src="studio/catalog.js"></script>
 <script defer src="library.js?v=fast1"></script>
-<script defer src="gallery.js?v=fast1"></script>
+<script defer src="deck.js?v=arc1"></script>
+<script defer src="gallery.js?v=arc1"></script>
 <script defer src="motion.js"></script>
 <script defer src="editor.js?v=fast1"></script>
 <script defer src="studio/tracks.js"></script>
@@ -42,9 +44,10 @@
 </header>
 <div class="themes"><h3>配色预设<small>Color presets</small></h3><div id="schemes"><button><span class="swatch"><em style="background:#22221f"></em><em style="background:#f23254"></em><em style="background:#f0f3e8"></em></span>原片黑红</button><button><span class="swatch"><em style="background:#f1eadb"></em><em style="background:#b3391d"></em><em style="background:#ffcb4f"></em></span>暖白朱砂</button><button><span class="swatch"><em style="background:#111a2a"></em><em style="background:#7ca7ff"></em><em style="background:#adfce7"></em></span>夜蓝荧光</button><button><span class="swatch"><em style="background:#2a1112"></em><em style="background:#ff7754"></em><em style="background:#ff6e30"></em></span>暮色橙红</button></div></div>
 </div>
-<div id="library">
+<div id="library" class="fan">
 <nav id="sitebar" aria-label="动效库导航">
 <h2>动效库 <small id="resultCount" role="status"></small></h2>
+<button id="viewMode" aria-label="切换到网格视图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>网格</span></button>
 <a id="lastEdit" hidden></a>
 <button id="collection">我的方案</button>
 <button class="pill" id="addEffect">添加动效<i><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></i></button>
@@ -53,7 +56,19 @@
 <div class="gridTitle"><div class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" placeholder="搜名称、用途或 TSR 编号" aria-label="搜索动效" autocomplete="off"><kbd>/</kbd></div>
 </div>
 <div class="browse"><div id="groups" role="group" aria-label="筛选动效"></div><span id="hint">悬停预览　点击编辑</span></div>
+<div id="deck" role="region" aria-label="动效模板">
+<div class="deckUI">
+  <div class="mast" aria-hidden="true"><i></i><i></i><i></i><i></i>
+    <div class="stripe"></div>
+    <div class="typeWindow"><div id="ribbon"></div></div>
+    <b class="edition">MOTION<br>LIBRARY</b><span id="deckCode"></span><span id="deckTime"></span>
+  </div>
+  <button id="cycle" aria-label="暂停自动轮播"><svg><use href="#pause"/></svg></button>
+  <button id="previous" aria-label="上一个动效"></button><button id="following" aria-label="下一个动效"></button>
+  <div class="dial"><span id="position"></span><button id="enterCard">进入编辑 <svg><use href="#arr"/></svg></button></div>
+</div>
 <div id="newEffects"></div>
+</div>
 <div id="noMatch" hidden><p></p><button>显示全部动效</button></div>
 </div>
 </div>
