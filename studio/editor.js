@@ -1,5 +1,5 @@
 import {ideas,ranges} from './ideas.js?v=3'
-import {bindExports} from './export.js?v=3'
+import {bindExports} from './export.js?v=ag1'
 const assets=new URL('./',import.meta.url)
 export function createEditor(root,nav){
 const shell=root.querySelector('.shell')||document.body
@@ -128,7 +128,7 @@ const viewAt={
  '20':{title:13,level1:23,level2:36,level3:51,left:108,right:164,glitch:57,blur:183,zoom:104,arc:130,streak:87}
 }
 function locate(key,reference){
- let f=reference??viewAt[d.id]?.[key]??d.at
+ let f=reference??d.focus?.[key]??viewAt[d.id]?.[key]??d.at
  if(d.id==='03'&&!s.split&&f>98)f=d.at
  let lo=0,hi=total(s)-1
  while(lo<hi){
@@ -169,10 +169,11 @@ function catalog(){
  $('catalog').replaceChildren(...ids.filter(id=>flt==='全部'||flt===library[id].group).map(id=>{
   let a=library[id],b=button('',()=>{if(id!==s?.id||pendingId){if(nav)nav.select(id);else location.replace('#'+id)}},'tile'+(s?.id===id?' active':''))
   let pic=E('span',null,'poster'),pos=nav?.poster(id)
-  if(pos)pic.style.backgroundPosition=pos
+  if(a.agent)pic.style.background='url('+new URL('art/'+id+'.webp',assets)+') center/cover'
+  else if(pos)pic.style.backgroundPosition=pos
   else{pic=E('img');pic.src=new URL('art/'+id+'.jpg',assets);pic.decoding='async';pic.alt=''}
   let txt=E('span')
-  txt.append(E('small','TSR '+(ranges[id]||id)+'  /  '+(a.frames/30).toFixed(2)+'s'),a.name);b.append(pic,txt);return b
+  txt.append(E('small',(a.agent?(a.variant?'变化 ':'智能体 '):'拆活 ')+'TSR '+(a.code||ranges[id]||id)+'  /  '+(a.frames/30).toFixed(2)+'s'),a.name);b.append(pic,txt);return b
  }))
 }
 async function activate(a,how='switch',focus,preview){
@@ -184,9 +185,11 @@ async function activate(a,how='switch',focus,preview){
  if(activeFont)document.fonts.delete(activeFont)
  if(media.font){activeFont=media.font;document.fonts.add(media.font)}
  s=a;d=library[s.id];res=media
+ cv.height=d.height||1920;$('wrap').classList.toggle('agent',!!d.agent)
+ shell.querySelector('.crumb').textContent=' /　'+(d.agent?'智能体 · 3:4':'拆活 · 9:16')
  for(let v of Object.values(res))if(v instanceof HTMLVideoElement)v.onseeked=()=>{if(!running&&shown&&Object.values(res).includes(v)&&!exporting){let k=Object.keys(res).find(k=>res[k]===v);if(Math.abs(v.currentTime-videoTime(s,k,v,frame))>.002)seekClips(s,res,frame,false);else scene.draw(frame)}}
  scene=createScene(cv,s,res)
- document.title=d.name+' · 动效库';$('title').textContent=d.name;$('kicker').textContent='TSR '+(ranges[d.id]||d.id)+'　/　'+d.group+'　·　30 FPS'
+ document.title=d.name+' · 动效库';$('title').textContent=d.name;$('kicker').textContent='TSR '+(d.code||ranges[d.id]||d.id)+'　/　'+d.group+'　·　30 FPS'
  if(nav)nav.changed(s.id);else history.replaceState(null,'','#'+s.id)
  if(how==='switch'||!$('catalog').children.length)catalog()
  enable();rail();form()
@@ -254,6 +257,9 @@ function field(obj,k,v,target=$('form'),key=k){
  let [label,def,extra,max,step]=v,ctrl
  function set(val){stop();remember(key);obj[k]=val
   if(k==='len')rail()
+  if(d.id==='a10'&&k==='rate'&&s.auto){
+   s.auto=false;$('form').querySelector('input[type=checkbox]').checked=false
+  }
   if(['subs','cues','len'].includes(k))validateCues()
   const slot=tab===1?Object.keys(s.layout).find(id=>s.layout[id]===obj):null
   render((tab===0&&k!=='titleName')||slot?locate(slot||k):frame);cache()
@@ -309,7 +315,7 @@ function form(){
   let hint=E('details');hint.append(E('summary','调整说明'),E('p',d.tip,'tip'))
   let panel=E('div',null,'adjust')
   panel.append(E('small','试换文案'))
-  for(let [name,patch] of ideas[d.id])panel.append(button(name,()=>{
+  for(let [name,patch] of d.ideas||ideas[d.id])panel.append(button(name,()=>{
    stop();remember()
    for(let [k,v] of Object.entries(d.fields))s[k]=v[1]
    Object.assign(s,patch);s.titleName=d.name+' · '+name
@@ -317,14 +323,29 @@ function form(){
    notice('已套用示例内容，保留素材、节奏和字幕。可撤销。')
   }))
   el.append(panel)
-  Object.entries(d.fields).forEach(([k,v])=>field(s,k,v));fields('titleName');el.append(hint)}
+  if(d.agent){
+   tip(d.tip)
+   const guide=E('details'),slots=Object.values(d.slots).map(v=>v[0])
+   guide.append(E('summary','可替换项与节奏　'+Object.keys(d.fields).length+' 项设置'),E('p','素材　'+[...slots,'背景'].join('、'),'tip'),E('p','可按拍调时长和音效　'+s.beats.map(b=>b.label+' '+b.len+' 帧').join(' → '),'tip'))
+   const jumps=E('div',null,'adjust')
+   for(const j of [1,2,3,4,5])jumps.append(button(tabs[j],()=>{$('tabs').children[j].click()}))
+   guide.append(jumps);el.append(guide)
+   if(d.id==='a15'||d.id==='a01'){
+    const cuts=E('div',null,'adjust')
+    cuts.append(E('small','跳到画面'))
+    for(const [label,pos] of d.id==='a15'?[['折线',75],['答案',174],['文件',279],['计量条',470]]:[['消息',89],['第一句',152],['第二句',190],['扫光',231]])
+      cuts.append(button(label,()=>jump(locate(null,pos))))
+    el.append(cuts)
+   }
+  }
+  Object.entries(d.fields).forEach(([k,v])=>field(s,k,v));fields('titleName');if(!d.agent)el.append(hint)}
  if(tab===1){
-  tip('点击或拖入图片、视频。视频使用原画面，声音在音效页添加。')
+  tip(d.agent?'可换入自己的图片和视频。视频从对应动作开始播放，原声请在音效页添加。示例中的图文为可替换示意。':'点击或拖入图片、视频。视频使用原画面，声音在音效页添加。')
   for(let [k,[label]] of Object.entries(slotsOf(d))){
    let part=E('details');part.open=!!res[k]||Object.keys(slotsOf(d))[0]===k;part.append(E('summary',label+(s.media[k]?'　· 自选素材':res[k]?'　· 示例图':'')))
    upload(k,res[k]?'更换'+label:'选择'+label,['page','mask'].includes(k)?'image':'video',part)
    if(res[k]){
-    let props=k==='page'?{}:{fit:['显示方式','完整',['完整','铺满']],x:['横向焦点 %',50,0,100],y:['纵向焦点 %',50,0,100],rotate:['旋转角度',0,-180,180,.5]}
+    let props=k==='page'&&!d.agent?{}:{fit:['显示方式','完整',['完整','铺满']],x:['横向焦点 %',50,0,100],y:['纵向焦点 %',50,0,100],rotate:['旋转角度',0,-180,180,.5]}
     Object.assign(props,{z:['缩放 %',100,10,450],opacity:['不透明度 %',100,0,100],hide:['隐藏图层',false]})
     if(res[k] instanceof HTMLVideoElement)props.start=['视频起点（秒）',0,0,Math.max(0,res[k].duration-.05),.05]
     for(let [key,v] of Object.entries(props))field(s.layout[k],key,v,part,k+key)
@@ -340,7 +361,7 @@ function form(){
    let btn=button(name,()=>{remember();Object.assign(s,{accent:a,alt:b,base:bg,fg});form();render();cache()},'swatch');btn.style.background='linear-gradient(110deg,'+a+','+b+')';btn.style.color='#101010';btn.style.padding='3px';row.append(btn)
   }
   el.append(row);fields('accent alt fg base font weight fontScale');upload('font','导入本机字体','font',el);fields('sizeAll offsetX offsetY')
-  el.append(button(guide?'隐藏通发安全框':'显示通发安全框',()=>{guide=!guide;$('guides').hidden=!guide;form()}))
+  el.append(button(guide?'隐藏安全框':'显示安全框',()=>{guide=!guide;$('guides').hidden=!guide;form()}))
  }
  if(tab===3){
   tip('每段可分别调帧数，后面的动作和音效一起顺延。预览倍速不会修改导出时长。')
@@ -418,7 +439,7 @@ $('file').onchange=async e=>{
   if(s)await saveLocal(s)
   if(await activate(a,same?'change':'switch',0)){cache();notice('已载入方案　'+s.titleName)}
  }catch(err){notice('导入失败　'+err.message,true)}
- e.target.value=''
+ $('file').value=''
 }
 $('help').onclick=()=>{
  const box=modal('工作台用法')

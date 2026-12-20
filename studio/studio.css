@@ -48,3 +48,9 @@ main{display:grid;grid-template-columns:clamp(250px,21vw,328px) minmax(0,1fr) cl
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 
 .tile .poster{display:block;flex-shrink:0;background-image:url(art/gallery.webp);background-size:400% 400%;background-repeat:no-repeat;aspect-ratio:26/15}
+#wrap.agent{width:min(100cqw,75cqh);aspect-ratio:3/4}
+#wrap.agent #guides{left:8.3333%;top:10%;width:77.7778%;height:70%}
+#rail{overflow:auto;scrollbar-width:thin}
+#rail button{min-width:42px}
+.stage h1{font-size:clamp(14px,1.18vw,21px);line-height:1.23}
+.stage>.row:first-child .row{flex-shrink:0}

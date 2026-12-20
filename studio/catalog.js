@@ -31,7 +31,7 @@ title:['开场标题','AI 究竟放大什么'],level1:['第一层','目标清晰
 const common={
 base:['背景色','#141310'],fg:['文字色','#fff9f1'],font:['字体','黑体',['黑体','宋体','系统粗体','等宽','导入字体']],weight:['字重',700,300,900,100],fontScale:['文字比例 %',100,65,135],sizeAll:['整体缩放 %',100,50,145],offsetX:['水平偏移',0,-350,350],offsetY:['垂直偏移',0,-450,600],dark:['背景压暗 %',40,0,100],transparent:['透明背景 · PNG / HTML',false],subs:['字幕 · 每行一句','',24],cues:['逐句起始帧 · 用逗号分开',''],subY:['字幕中心 Y',1126,150,1770],subSize:['字幕字号',64,24,95],subColor:['字幕颜色','#ffffff'],subTilt:['字幕右斜角',8,0,20],subOutline:['字幕描边',4,0,12],clean:['字幕去标点',true],volume:['音效音量 %',34,0,100],bedVolume:['音轨音量 %',60,0,100],trim:['音轨起点（秒）',0,0,900,.05],delay:['音轨延迟（帧）',0,0,600],tailFade:['尾帧淡出',0,0,60],fadeIn:['首帧淡入',0,0,60],ease:['段内速度','原速',['原速','先快后慢','先慢后快','平滑']],titleName:['方案名','']};
 const slotsOf=d=>({...d.slots,back:['背景',d.id==='14'?'desk':'']});
-const fieldsOf=d=>({...d.fields,...common,accent:['主强调色',d.colors[0]],alt:['第二色',d.colors[1]]});
+const fieldsOf=d=>({...d.fields,...common,...(d.agent?{base:['背景色',d.colors[2]],fg:['文字色',d.colors[3]],subY:['字幕中心 Y',1115,70,1370]}:{}),accent:['主强调色',d.colors[0]],alt:['第二色',d.colors[1]]});
 function defaults(d){
  const s={id:d.id,media:{},layout:{},beats:d.meta.map(m=>({...m,offset:0,gain:80})),version:1};
  for(let [k,v] of Object.entries(fieldsOf(d)))s[k]=v[1];

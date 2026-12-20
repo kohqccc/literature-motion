@@ -8,17 +8,17 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="studio/art/gallery.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="style.css?v=fast1">
-<link rel="stylesheet" href="deck.css?v=arc3">
-<script defer src="studio/catalog.js"></script>
-<script defer src="library.js?v=fast1"></script>
-<script defer src="deck.js?v=arc2"></script>
-<script defer src="gallery.js?v=arc1"></script>
+<link rel="stylesheet" href="deck.css?v=ag1">
+<script defer src="studio/catalog.js?v=ag1"></script><script defer src="studio/agent.js?v=ag1"></script>
+<script defer src="library.js?v=ag1"></script>
+<script defer src="deck.js?v=ag1"></script>
+<script defer src="gallery.js?v=ag1"></script>
 <script defer src="motion.js"></script>
 <script defer src="editor.js?v=fast1"></script>
 <script defer src="studio/tracks.js"></script>
-<script defer src="studio/draw.js?v=2"></script>
+<script defer src="studio/scenes.js?v=ag1"></script><script defer src="studio/draw.js?v=ag1"></script>
 <script defer src="studio/thumbnails.js"></script>
-<script defer src="studio/media.js?v=3"></script>
+<script defer src="studio/media.js?v=ag1"></script>
 </head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -53,7 +53,7 @@
 <button class="pill" id="addEffect">添加动效<i><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></i></button>
 </nav>
 <div id="gallery">
-<div class="gridTitle"><div class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" placeholder="搜名称、用途或 TSR 编号" aria-label="搜索动效" autocomplete="off"><kbd>/</kbd></div>
+<div class="gridTitle"><select id="series" aria-label="按项目筛选"><option value="all">全部项目</option><option value="agent">智能体 · 23</option><option value="new">新组合 · 18</option><option value="var">相近变化 · 5</option><option value="old">拆活 · 12</option><option value="lit">文献高亮</option></select><div class="searchBox"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" placeholder="搜动效或 TSR" aria-label="搜索动效" autocomplete="off"><kbd>/</kbd></div>
 </div>
 <div class="browse"><div id="groups" role="group" aria-label="筛选动效"></div><span id="hint">悬停预览　点击编辑</span></div>
 <div id="deck" role="region" aria-label="动效模板">

@@ -22,7 +22,8 @@ function createDeck(list,stopCard,reduced){
     e.tile.dataset.id=e.id;
     const poster=document.createElement('span');
     poster.className='print';poster.setAttribute('aria-hidden','true');
-    poster.innerHTML=art[e.id]+'<small>'+(e.code?'TSR '+e.code:'MOTION TYPE')+'</small>';
+    if(e.d?.agent)poster.style.background='linear-gradient(#0008,transparent 23%,transparent 69%,#0008),url(studio/art/'+e.id+'.webp) center/cover';
+    poster.innerHTML=(art[e.id]||'')+'<small>'+(e.d?.agent?(e.d.variant?'变化 · ':'智能体 · '):'')+(e.code?'TSR '+e.code:'MOTION TYPE')+'</small>';
     e.tile.querySelector('a').prepend(poster);
   }
   // Two alternating weights of the same slanted word pass through a curved slit.
@@ -56,7 +57,7 @@ function createDeck(list,stopCard,reduced){
     selected?.tile.classList.remove('front');selected=e;
     e.tile.classList.add('front');
     $('position').textContent=String(items.indexOf(e)+1).padStart(2,'0')+' / '+String(n).padStart(2,'0');
-    $('deckCode').textContent=(e.code?'TSR '+e.code+'　':'')+e.name;
+    $('deckCode').textContent=(e.d?.agent?(e.d.variant?'智能体变化　':'智能体　'):'')+(e.code?'TSR '+e.code+'　':'')+e.name;
     $('deckCode').dataset.short=e.code?'TSR '+e.code:'文献高亮';
     $('deckTime').textContent=e.tile.querySelector('.length').textContent;
     $('enterCard').setAttribute('aria-label','进入编辑 '+e.name);

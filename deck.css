@@ -150,3 +150,14 @@
 .fan .effect.playing small{visibility:hidden}
 .fan .effect:not(.front):not(:hover):not(:focus-within):not(.playing) .miniPlay{pointer-events:none}
 @media(min-width:761px) and (max-width:1100px){.fan .searchBox kbd{display:none}.fan .searchBox input{font-size:13px}}
+#series{color:#f9f4ee;background:#1b1c1d;border:1px solid #414142;border-radius:9px;font:600 13px system-ui;min-width:108px;padding:0 7px;align-self:stretch;cursor:pointer}
+#series:focus-visible{outline:2px solid #ff854a}
+#gallery .searchBox{min-width:0}
+#gallery .gridTitle{gap:7px}
+.effect[data-id^="a"] .num{font-size:11px;white-space:nowrap}
+@media(max-width:680px){#series{min-width:96px;width:100px;font-size:12px}.effect[data-id^="a"] .num{font-size:10px}#library:not(.fan) .effect[data-id^="a"] .effectName{display:grid;gap:3px}}
+
+.fan .effect[data-id^="a"] .effectName{font-size:6.5cqw;text-wrap:balance}
+#library:not(.fan) .effect[data-id^="a"] .effectName{display:grid;gap:4px;text-wrap:pretty}
+#library:not(.fan) .effect[data-id^="a"] .num{font-size:12px}
+@media(min-width:981px) and (max-width:1300px){#gallery{grid-template-columns:1fr minmax(300px,32%)}#hint{display:none}#groups button{padding-inline:10px}}

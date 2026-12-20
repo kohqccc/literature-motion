@@ -16,10 +16,10 @@
     doc:'阅读 文献 原文 报告 逐字高亮 换行 追踪 推近 证据'
   };
   const list=publicEffects.filter(e=>e.editor||e.code).map(e=>{
-    const id=e.code?.slice(0,2)||'doc',d=library[id];
+    const id=e.id||e.code?.slice(0,2)||'doc',d=library[id];
     const numbers=(e.code||'').split('–').map(Number);
     return {...e,id,d,group:(!d||d.group==='证据')?'文献':d.group,
-      nums:d?Array.from({length:numbers.at(-1)-numbers[0]+1},(_,i)=>i+numbers[0]):[],
+      nums:d?.agent?d.nums:d?Array.from({length:numbers.at(-1)-numbers[0]+1},(_,i)=>i+numbers[0]):[],
       target:e.url||'#studio'};
   });
   const order=['10','13','03','20','doc','01','02','05','07','08','14','17','18'];
@@ -41,7 +41,7 @@
   }
   function remember(){
     if(!$('library').hidden){
-      galleryState={group,q:query.value,y:scrollY,card:deck.selected()};
+      galleryState={series:$('series').value,group,q:query.value,y:scrollY,card:deck.selected()};
       history.replaceState(galleryState,'');
     }
   }
@@ -60,10 +60,17 @@
   function drawCard(entry,model,n){
     const {canvas,id}=entry;
     const ctx=canvas.getContext('2d'),center={doc:704,'05':680,'08':574,'17':735,'18':674,'14':656}[id]||645;
+    const h=entry.d?.agent?720:960;
+    if(surface.height!==h)surface.height=h;
     model.motion.draw(n);
     const portrait=$('library').classList.contains('fan');
     if(canvas.width!==(portrait?440:624)){
       canvas.width=portrait?440:624;canvas.height=portrait?622:360;
+    }
+    if(entry.d?.agent){
+      const h=portrait?720:312;
+      ctx.drawImage(surface,0,(720-h)/2,540,h,0,0,canvas.width,canvas.height);
+      return;
     }
     if(portrait){
       ctx.drawImage(surface,0,0,540,763,0,0,canvas.width,canvas.height);
@@ -121,11 +128,13 @@
     a.onclick=remember;
     const canvas=e.canvas=element('canvas','motionSample');
     canvas.width=624;canvas.height=360;canvas.setAttribute('aria-hidden','true');
-    const index=list.indexOf(e);
+    const index=order.indexOf(e.id);
+    if(e.d?.agent)visual.style.background="url(studio/art/"+e.id+".webp) center/cover no-repeat";
+    else
     visual.style.backgroundPosition=(index%4*100/3)+'% '+(Math.floor(index/4)*100/3)+'%';
     visual.append(canvas,element('small','length',((e.d?.frames||213)/30).toFixed(1)+'s'));
     const label=element('span','effectName',e.name);
-    label.append(element('small','num',e.code||'文献'));
+    label.append(element('small','num',(e.d?.agent?(e.d.variant?'变化 ':'智能体 '):'')+(e.code||'文献')));
     a.append(visual,label);
     const star=e.star=element('button','star');
     star.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.4 7 .9-5.1 5 1.3 7L12 18l-6.2 3.3 1.3-7-5.1-5 7-.9Z"/></svg>';
@@ -152,9 +161,11 @@
     const q=query.value.trim().toLowerCase().replace(/tsr\s*/g,'').replace(/[-—–]/g,' ').split(/\s+/);
     let count=0;
     for(const entry of list){
-      const haystack=[entry.name,entry.group,aliases[entry.id]].join(' ').toLowerCase();
+      const haystack=[entry.name,entry.group,aliases[entry.id],entry.d?.agent?'智能体 '+(entry.d.variant?'相近变化':'新组合'):entry.d?'拆活':'',entry.d?.tip,...Object.values(entry.d?.fields||{}).map(f=>f[0])].join(' ').toLowerCase();
       const match=q.every(t=>/^\d+$/.test(t)?entry.nums.includes(+t):haystack.includes(t));
-      entry.tile.hidden=!match||!(group==='全部'||entry.group===group||group==='常用'&&stars.has(entry.id));
+      const series=$('series').value, d=entry.d;
+      const included=series==='all'||(d?.agent?series==='agent'||series===(d.variant?'var':'new'):series===(d?'old':'lit'));
+      entry.tile.hidden=!included||!match||!(group==='全部'||entry.group===group||group==='常用'&&stars.has(entry.id));
       if(!entry.tile.hidden)count++;
     }
     for(const button of $('groups').children)button.setAttribute('aria-pressed',String(button.textContent===group));
@@ -167,13 +178,14 @@
     const b=element('button','',name);b.onclick=()=>{group=name;if(name==='全部')query.value='';filter()};
     $('groups').append(b);
   }
-  function clear(){group='全部';query.value='';filter()}
+  $('series').onchange=()=>{group='全部';query.value='';filter()};
+  function clear(){$('series').value='all';group='全部';query.value='';filter()}
   query.oninput=filter;$('noMatch').lastElementChild.onclick=clear;
   let galleryState=null;
   const work=$('workbench'),main=document.querySelector('main');
   let controller,boot,intent=0,opened=false,originLink,loading,initialRoute=true;
   const flight=cardFlight(reducedMotion);
-  const workID=()=>/^#edit-(\d\d)$/.exec(location.hash)?.[1];
+  const workID=()=>/^#edit-(a?\d\db?)$/.exec(location.hash)?.[1];
   const changeID=id=>{
     if(opened&&workID()!==id)history.replaceState(history.state,'','#edit-'+id);
   };
@@ -185,10 +197,10 @@
     if(boot)return boot;
     const shadow=work.shadowRoot||work.attachShadow({mode:'open'});
     const css=element('link','');
-    css.rel='stylesheet';css.href='studio/studio.css?v=3';
+    css.rel='stylesheet';css.href='studio/studio.css?v=ag1';
     const loaded=new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject});
     shadow.replaceChildren(css);
-    boot=Promise.all([import('./studio/editor.js?v=3'),import('./studio/shell.js'),loaded]).then(([api,layout])=>{
+    boot=Promise.all([import('./studio/editor.js?v=ag1'),import('./studio/shell.js?v=ag1'),loaded]).then(([api,layout])=>{
       const shell=element('div','shell');
       shell.innerHTML=layout.markup;shadow.append(shell);
       controller=api.createEditor(shadow,{
@@ -289,10 +301,11 @@
       if(!reducedMotion.matches)play(0);
       flight.fly(source,$('screen').getBoundingClientRect());
     }else{
-      const toLibrary=location.hash==='#library'&&(!returning||!history.state);
+      const toLibrary=['#library','#agent'].includes(location.hash)&&(!returning||!history.state);
       const saved=history.state||galleryState||{};
-      if(location.hash==='#library'&&!history.state) {saved.y=0;}
+      if(['#library','#agent'].includes(location.hash)&&!history.state) {saved.y=0;}
       if(!returning&&location.hash==='#top')saved.y=0;
+      $('series').value=saved.series||(location.hash==='#agent'?'agent':'all');
       group=groups.includes(saved.group)?saved.group:'全部';
       query.value=typeof saved.q==='string'?saved.q:'';
       filter(saved.card);
@@ -339,7 +352,7 @@
   window.addEventListener('hashchange',()=>route());
   window.addEventListener('pageshow',()=>{showLast();stars=favorites();list.forEach(starLabel)});
   window.addEventListener('storage',()=>{stars=favorites();list.forEach(starLabel);showLast();if(group==='常用')filter()});
-  if(location.hash==='#studio'||location.hash==='#library'||workID())ready.then(()=>route());else route();
+  if(location.hash==='#studio'||['#library','#agent'].includes(location.hash)||workID())ready.then(()=>route());else route();
   ready.then(()=>{
     if(!navigator.connection?.saveData){
       warm().catch(()=>{});

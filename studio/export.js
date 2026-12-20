@@ -32,8 +32,8 @@ async function pack(){
  const a=copyState(s)
  async function get(path){const r=await fetch(new URL(path,assets));if(!r.ok)throw Error('资源加载失败，请联网后重试');return r}
  for(let [k,[,src]] of Object.entries(slotsOf(d)))if(src&&!a.media[k])a.media[k]=await asURL(await(await get('./art/'+src+'.webp')).blob())
- const code=await Promise.all(['catalog','tracks','draw','media'].map(async name=>(await get('./'+name+'.js?v=2')).text()))
- const body='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动效预览</title><style>body{margin:0;background:'+(s.transparent?'transparent':'#111')+';display:grid;place-items:center;height:100dvh}canvas{width:min(100vw,56.25dvh);height:auto}button{position:fixed;bottom:10px;right:10px;color:white;background:#161616a0;border:0;padding:8px;opacity:.6}</style><canvas width="1080" height="1920"></canvas><button>开声音</button><script>'+code.join('\n;\n')+'\n;('+offline.toString()+')('+JSON.stringify(a).replaceAll('<','\\u003c')+')</script></html>'
+ const code=await Promise.all(['catalog','agent','tracks','scenes','draw','media'].map(async name=>(await get('./'+name+'.js?v=ag1')).text()))
+ const body='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>动效预览</title><style>body{margin:0;background:'+(s.transparent?'transparent':'#111')+';display:grid;place-items:center;height:100dvh}canvas{width:min(100vw,'+(d.agent?75:56.25)+'dvh);height:auto}button{position:fixed;bottom:10px;right:10px;color:white;background:#161616a0;border:0;padding:8px;opacity:.6}</style><canvas width="1080" height="'+(d.height||1920)+'" ></canvas><button>开声音</button><script>'+code.join('\n;\n')+'\n;('+offline.toString()+')('+JSON.stringify(a).replaceAll('<','\\u003c')+')</script></html>'
  return new Blob([body],{type:'text/html;charset=utf-8'})
 }
 // Measure the encoder's startup delay on this browser with a separate impulse.
@@ -61,15 +61,15 @@ async function encoderDelay(cfg){
 }
 async function movie(audio,check){
  await ensureMuxer()
- const base={width:1080,height:1920,codec:'avc1.64002a',avc:{format:'avc'},bitrate:24000000,framerate:30}
+ const base={width:1080,height:d.height||1920,codec:'avc1.64002a',avc:{format:'avc'},bitrate:24000000,framerate:30}
  if(!window.VideoEncoder||!window.Mp4Muxer||!(await VideoEncoder.isConfigSupported(base)).supported)throw Error('此浏览器无法导出 H.264，请用桌面版 Chrome 打开网站。')
  const cfg={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,bitrate:192000}
  if(audio&&(!window.AudioEncoder||!(await AudioEncoder.isConfigSupported(cfg)).supported))throw Error('此浏览器不支持 AAC。可分别导出静音 MP4 和 WAV。')
  const target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({
-  target,video:{codec:'avc',width:1080,height:1920,frameRate:30},fastStart:'in-memory',firstTimestampBehavior:'offset',
+  target,video:{codec:'avc',width:1080,height:d.height||1920,frameRate:30},fastStart:'in-memory',firstTimestampBehavior:'offset',
   ...(audio?{audio:{codec:'aac',sampleRate:48000,numberOfChannels:2}}:{})
  })
- const canvas=E('canvas');canvas.width=1080;canvas.height=1920
+ const canvas=E('canvas');canvas.width=1080;canvas.height=d.height||1920
  const sc=createScene(canvas,s,res),N=total(s),wait=()=>new Promise(r=>setTimeout(r,5))
  let err,ve,ae
  const error=e=>{err=e}
@@ -115,7 +115,7 @@ $('export').onclick=()=>{
  ;({s,d,res,scene,frame}=read())
  if(!s)return
  const box=modal('导出动效')
- box.append(E('p','1080 × 1920　·　30 fps　·　'+(total(s)/30).toFixed(2)+' 秒。音频会按音效页设置导出，与试听开关无关。'))
+ box.append(E('p','1080 × '+(d.height||1920)+'　·　30 fps　·　'+(total(s)/30).toFixed(2)+' 秒。音频会按音效页设置导出，与试听开关无关。'))
  function option(name,note,ext,run){
   let b=button(name,async()=>{
    let owner=s,progress=E('progress'),label=E('p','正在准备…')
@@ -147,7 +147,7 @@ async function sequence(check){
  let dest,blocks=[],directory=[],offset=0
  const path=(s.titleName.trim()||d.name).replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,64)+'-透明序列.zip'
  const N=total(s),canvas=E('canvas')
- canvas.width=1080;canvas.height=1920
+ canvas.width=1080;canvas.height=d.height||1920
  const sc=createScene(canvas,{...s,transparent:true},res)
  const table=Array.from({length:256},(_,k)=>{
   for(let j=0;j<8;j++)k=k&1?0xedb88320^(k>>>1):k>>>1

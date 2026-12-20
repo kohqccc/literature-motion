@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 
 // 公开目录接受独立的站内网页和外部 HTTPS 动效链接。
 const publicEffects = [
+  ...Object.values(library).filter(d=>d.agent).map(({id,name,code})=>({id,name,code,url:'./studio/index.html#'+id})),
   {name:'文献高亮', editor:true},
   {name:'同轴双柱起量', url:'./studio/index.html#01', code:'01'},
   {name:'大数字拉远', url:'./studio/index.html#02', code:'02'},
@@ -88,7 +89,7 @@ const publicEffects = [
     for(const entry of publicEffects){
       if(!entry.code){if(entry.url)row(entry);continue}
       try{
-        const saved=JSON.parse(localStorage.getItem('motion-draft-v1-'+entry.code.slice(0,2)));
+        const saved=JSON.parse(localStorage.getItem('motion-draft-v1-'+(entry.id||entry.code.slice(0,2))));
         if(saved)drafts.push({...entry,draft:true,name:String(saved.title||entry.name),at:saved.at});
       }catch{}
     }

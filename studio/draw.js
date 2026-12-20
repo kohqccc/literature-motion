@@ -25,7 +25,7 @@ function caption(s,n){
  return a[starts?starts.filter(v=>v<=n).length-1:Math.floor(n*a.length/total(s))]||''
 }
 function createScene(cv,s,res={}){
- const d=library[s.id],c=cv.getContext('2d',{willReadFrequently:true}),W=1080,H=1920,pi=Math.PI,tau=2*pi;
+ let d=library[s.id],c=cv.getContext('2d',{willReadFrequently:true}),W=1080,H=d.height||1920,pi=Math.PI,tau=2*pi;
  const hold=fn=>{c.save();fn();c.restore()},at=(x,y,z,fn,angle=0)=>hold(()=>{c.translate(x,y);c.scale(z,z);c.rotate(angle);fn()}),
  alpha=(a,fn)=>{if(a>0)hold(()=>{c.globalAlpha*=clamp(a);fn()})};
  let f,n,A,B,C,face,particles,srcCache=''
@@ -49,6 +49,24 @@ function createScene(cv,s,res={}){
   const scale=(l.fit==='完整'?Math.min:Math.max)(w/iw,h/ih)*l.z/100
   clip(x,y,w,h,()=>alpha(l.opacity/100,()=>{c.translate(x+(w-iw*scale)*l.x/100+iw*scale/2,y+(h-ih*scale)*l.y/100+ih*scale/2);c.rotate(l.rotate*pi/180);c.drawImage(img,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale)}))
   return true
+ }
+ // Paint a panel once and project narrow strips. Media and glyphs share the same plane.
+ let plane
+ function project(w,h,tilt,vertical,paint){
+  const dest=c,k=cv.width/W
+  plane??=document.createElement('canvas')
+  if(plane.width!==Math.ceil(w*k)||plane.height!==Math.ceil(h*k)){
+   plane.width=Math.ceil(w*k);plane.height=Math.ceil(h*k)
+  }
+  c=plane.getContext('2d')
+  c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h);c.translate(w/2,h/2)
+  try{paint()}finally{c=dest}
+  const length=vertical?h:w,N=Math.ceil(length*k/4)
+  for(let i=0;i<N;i++){
+   const off=4*i/k,size=Math.min(4/k,length-off),z=1+(i/N-.5)*tilt
+   if(vertical)c.drawImage(plane,0,off*k,w*k,size*k,-w*z/2,off-h/2,w*z,size)
+   else c.drawImage(plane,off*k,0,size*k,h*k,off-w/2,-h*z/2,size,h*z)
+  }
  }
  function bars(){
   const m=Math.max(s.limit,s.a,s.b,0),min=Math.min(s.a,s.b,0),range=m-min||1,baseline=912+min/range*408
@@ -389,9 +407,13 @@ function createScene(cv,s,res={}){
    if(image('back',0,0,W,H))alpha(s.dark/100,()=>box(0,0,W,H,0,'#000000'))
   }
   let op=(s.fadeIn?out(n/s.fadeIn):1)*(s.tailFade?smooth((total(s)-1-n)/s.tailFade):1)
-  alpha(op,()=>at(480+s.offsetX,680+s.offsetY,s.sizeAll/100,()=>{c.translate(-480,-680);painters[s.id]()}))
+  if(d.agent)alpha(op,()=>at(540+s.offsetX,720+s.offsetY,s.sizeAll/100,()=>{
+   c.translate(-540,-720)
+   drawAgent({cv,c,project,s,d,n,f,A,B,C,face,hold,at,alpha,p,e,q,line,stroke,fill,box,clip,circle,grad,glow,shade,text,image})
+  }))
+  else alpha(op,()=>at(480+s.offsetX,680+s.offsetY,s.sizeAll/100,()=>{c.translate(-480,-680);painters[s.id]()}))
   let sub=caption(s,n)
-  if(sub)hold(()=>{c.translate(480,s.subY);c.transform(.92,0,-Math.tan(pi*s.subTilt/180),1,0,0);c.font='900 '+s.subSize+'px '+face;c.textAlign='center';c.textBaseline='middle';shade(7,6,'#000');c.strokeStyle='#050505';c.lineWidth=s.subOutline*2;if(s.subOutline)c.strokeText(sub,0,0,795);c.fillStyle=s.subColor;c.fillText(sub,0,0,795)})
+  if(sub)hold(()=>{c.translate(d.agent?540:480,s.subY);c.transform(.92,0,-Math.tan(pi*s.subTilt/180),1,0,0);c.font='900 '+s.subSize+'px '+face;c.textAlign='center';c.textBaseline='middle';shade(7,6,'#000');c.strokeStyle='#050505';c.lineWidth=s.subOutline*2;if(s.subOutline)c.strokeText(sub,0,0,795);c.fillStyle=s.subColor;c.fillText(sub,0,0,795)})
  }
  return {draw}
 }

@@ -54,7 +54,7 @@ async function loadMedia(s,all={},base=document.baseURI,quick=false){
  return out
 }
 function videoTime(s,k,v,f){
- let off=k==='demoPic'?startOf(s,2):0
+ let off=startOf(s,k==='demoPic'?2:(library[s.id].mediaBeat?.[k]||0))
  return clamp((s.layout[k]?.start||0)+Math.max(0,f-off)/30,0,Math.max(0,v.duration-.035))
 }
 function seekClips(s,res,f,exact){

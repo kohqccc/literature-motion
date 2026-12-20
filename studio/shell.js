@@ -1,7 +1,7 @@
-export const markup = `<header><a href="../" class="brand" title="回到动效库">← 动效库</a><span class="crumb"> /　拆活工作台</span>
+export const markup = `<header><a href="../" class="brand" title="回到动效库">← 动效库</a><span class="crumb"> /　动效工作台</span>
 <nav><button id="open">导入方案</button><input hidden type="file" accept=".json,application/json" id="file"><button id="save">保存方案</button><button id="export" class="hot">导出 ↗</button></nav></header>
 <main>
-<aside><div class="row"><h2>动效库 <em>12</em></h2><a href="../#studio">文献高亮 ↗</a></div>
+<aside><div class="row"><h2>动效库 <em>${ids.length}</em></h2><a href="../#studio">文献高亮 ↗</a></div>
 <div class="filters" id="filters"></div><div id="catalog"></div>
 </aside>
 <section class="stage">
